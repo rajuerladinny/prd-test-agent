@@ -1,0 +1,6 @@
+{
+  "requirements": [
+    {"text":"After cancelling a pending order, the status reads Cancelled even after refreshing.","approved":true,"steps":[["open","/"],["click","cancel"],["reload"],["text","status","Cancelled"]]},
+    {"text":"A dispatched order displays Dispatched and offers no Cancel button.","approved":true,"steps":[["open","/?state=shipped"],["text","status","Dispatched"],["hidden","cancel"]]}
+  ]
+}
