@@ -1,0 +1,77 @@
+"""Immutable, owner-scoped approval for one visible-text browser assertion."""
+import json
+import re
+from uuid import UUID
+
+from fastapi import HTTPException
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from . import storage
+from .scenario_service import plan_for_run
+from .verified_artifact import evidence_prefix
+
+
+class ApprovalInput(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    revision: str = Field(pattern=r"^[0-9a-f]{40}$")
+    preview_file: str = Field(min_length=1, max_length=240)
+    test_id: str = Field(pattern=r"^[a-zA-Z0-9_-]{1,100}$")
+    expected_text: str = Field(min_length=1, max_length=1000)
+
+    @field_validator("preview_file")
+    @classmethod
+    def static_html(cls, path):
+        if not path.endswith(".html") or not all(re.fullmatch(r"[a-zA-Z0-9_-][a-zA-Z0-9_.-]*", part)
+                                                for part in path.split("/")):
+            raise ValueError("Choose an HTML file within the selected revision")
+        return path
+
+    @field_validator("expected_text")
+    @classmethod
+    def meaningful_text(cls, text):
+        if not text.strip() or text.strip() != text:
+            raise ValueError("Use the expected visible text without surrounding whitespace")
+        return text
+
+
+def approve_case(run_id: UUID, owner: str, scenario_id: str, payload: ApprovalInput):
+    # Only terminal approved runs are eligible; their requirement reviews can no longer change.
+    run = storage.read_run(run_id, owner)
+    if run.status.value != "approved" or run.framework != "playwright":
+        raise HTTPException(409, "An approved Playwright run is required")
+    if not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]*/[A-Za-z0-9_][A-Za-z0-9_.-]*", run.repository or ""):
+        raise HTTPException(409, "The run must identify a GitHub repository as owner/name")
+    plan = plan_for_run(run_id, owner)
+    case = next((s for s in plan.scenarios if s.scenario_id == scenario_id), None)
+    if case is None:
+        raise HTTPException(422, "Scenario is outside the approved requirement plan")
+    snapshot = {**payload.model_dump(), "scenario_id": case.scenario_id, "requirement_id": case.requirement_id,
+                "requirement": case.requirement, "objective": case.objective, "repository": run.repository.lower(),
+                "run_id": str(run_id), "framework": "playwright"}
+    with storage.connection() as conn:
+        conn.execute("""INSERT INTO orchestration_scenario_approvals
+                     (run_id,scenario_id,revision,snapshot,approved_by) VALUES (%s,%s,%s,%s::jsonb,%s)
+                     ON CONFLICT (run_id,scenario_id,revision) DO NOTHING""",
+                     (run_id,scenario_id,payload.revision,json.dumps(snapshot),owner))
+        saved = conn.execute("""SELECT snapshot FROM orchestration_scenario_approvals
+                             WHERE run_id=%s AND scenario_id=%s AND revision=%s AND approved_by=%s""",
+                             (run_id,scenario_id,payload.revision,owner)).fetchone()
+        if not saved or saved["snapshot"] != snapshot:
+            raise HTTPException(409, "A different scenario is already approved for this revision")
+    return execution_contract(run_id, snapshot)
+
+
+def execution_contract(run_id, snapshot):
+    return {"scenario": snapshot, "artifact_prefix": evidence_prefix(run_id, "playwright", [snapshot])}
+
+
+def read_case(run_id: UUID, owner: str, scenario_id: str, revision: str):
+    with storage.connection() as conn:
+        row = conn.execute("""SELECT a.snapshot FROM orchestration_scenario_approvals a
+                           JOIN orchestration_runs r ON a.run_id=r.id
+                           WHERE a.run_id=%s AND a.scenario_id=%s AND a.revision=%s
+                           AND a.approved_by=%s AND r.owner_id=%s AND r.status='approved'""",
+                           (run_id,scenario_id,revision,owner,owner)).fetchone()
+    if row is None:
+        raise HTTPException(404, "Approved scenario not found")
+    return execution_contract(run_id,row["snapshot"])
