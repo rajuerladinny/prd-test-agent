@@ -9,7 +9,7 @@ The endpoint rejects incomplete, rejected, or ambiguous requirements. Successful
 
 ## Safety and current limitations
 - Generated files are intentionally **skipped and non-executable**. They contain TODOs, not invented selectors or assertions.
-- The request currently supplies review decisions directly; this is **not** a persisted approval attestation. Future implementation must bind to an owned run ID and validate stored decisions.
+- The preview endpoint accepts review decisions supplied by the client and is **not** a persisted approval attestation. The new `POST /api/orchestration/runs/{run_id}/tests/generate` endpoint uses the owner-scoped checkpoint and stored review decisions, and rejects incomplete reviews. Production hardening still needs an atomic snapshot/transaction to avoid concurrent approval changes.
 - No AI-assisted scenario generation, source-code-grounded selectors, framework-specific fixtures, actual test execution, or GitHub writeback is implemented yet.
 - No coverage claim is made. Generated test files must undergo human review before activation.
 - This is the first increment of Milestone 5, not the completed milestone.
