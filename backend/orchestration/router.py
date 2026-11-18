@@ -255,6 +255,34 @@ def match_candidate_provenance(payload: ProvenanceMatchRequest,
         raise HTTPException(422, str(exc)) from exc
 
 
+from .github_run_fetch import VerifiedRunMetadata, fetch_github_run_metadata
+
+
+class FetchGitHubRunRequest(BaseModel):
+    repository: str = Field(min_length=3, max_length=200)
+    workflow_run_id: int = Field(gt=0)
+    expected_sha: str = Field(pattern=r"^[0-9a-f]{40}$")
+
+
+@router.post("/execution/evidence/github-run/inspect", response_model=VerifiedRunMetadata)
+async def inspect_github_run(payload: FetchGitHubRunRequest,
+                             owner: str = Depends(require_owner)):
+    """Server-fetch workflow metadata; never certify artifacts or test results."""
+    import httpx
+    token = os.getenv("GITHUB_ACTIONS_READ_TOKEN", "")
+    if not token:
+        raise HTTPException(503, "GitHub Actions read token is not configured")
+    try:
+        return await fetch_github_run_metadata(
+            payload.repository, payload.workflow_run_id, payload.expected_sha, token)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except httpx.HTTPStatusError as exc:
+        raise HTTPException(502, "GitHub workflow metadata request failed") from exc
+    except httpx.RequestError as exc:
+        raise HTTPException(502, "GitHub workflow metadata unavailable") from exc
+
+
 class VerifiedRepositoryGenerationRequest(BaseModel):
     framework: Framework
     repository: RepositoryRequest
