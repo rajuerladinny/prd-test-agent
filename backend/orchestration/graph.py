@@ -1,9 +1,5 @@
-"""First LangGraph workflow: deterministic PRD parsing, with a human approval boundary.
-
-No generated code is executed, no GitHub writes occur, and no LLM is called.
-"""
+"""Deterministic PRD-analysis graph; no generated code is executed."""
 from typing import TypedDict
-
 from langgraph.graph import StateGraph, START, END
 from backend.drafting import criteria
 
@@ -23,12 +19,12 @@ def analyze(state: GraphState) -> GraphState:
         return {"requirements": [], "status": "failed", "error": str(exc)}
 
 
-def build_graph():
+def build_graph(checkpointer=None):
     builder = StateGraph(GraphState)
     builder.add_node("analyze_prd", analyze)
     builder.add_edge(START, "analyze_prd")
     builder.add_edge("analyze_prd", END)
-    return builder.compile()
+    return builder.compile(checkpointer=checkpointer)
 
 
 graph = build_graph()
