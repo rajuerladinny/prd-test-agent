@@ -27,7 +27,7 @@ def require_owner(authorization: str | None = Header(default=None)) -> str:
     return "trusted-team"
 
 
-from .test_generation import TestGenerationRequest, TestGenerationReport, generate_tests
+from .test_generation import TestGenerationRequest, TestGenerationReport, Framework, generate_tests
 
 
 @router.post("/tests/generate", response_model=TestGenerationReport)
@@ -40,16 +40,16 @@ def generate_test_scaffolds(payload: TestGenerationRequest, owner: str = Depends
 
 
 
+class RunTestGenerationRequest(BaseModel):
+    framework: Framework
+
+
 @router.post("/runs/{run_id}/tests/generate", response_model=TestGenerationReport)
-def generate_tests_for_run(run_id: UUID, payload: "RunTestGenerationRequest",
+def generate_tests_for_run(run_id: UUID, payload: RunTestGenerationRequest,
                            owner: str = Depends(require_owner)):
     """Use server-side checkpoint and persisted decisions, never client approvals."""
     from .generation_service import generate_for_run
     return generate_for_run(run_id, owner, payload.framework)
-
-
-class RunTestGenerationRequest(BaseModel):
-    framework: str = Field(pattern=r"^(playwright|cypress|selenium)$")
 
 
 class CodeTraceabilityRequest(BaseModel):
