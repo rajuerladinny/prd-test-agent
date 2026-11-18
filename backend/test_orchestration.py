@@ -1,10 +1,12 @@
-"""Unit tests for orchestration transitions without requiring a live PostgreSQL instance."""
+"""Unit tests for orchestration without a live PostgreSQL instance."""
 import os
 import unittest
 from unittest.mock import patch
 from uuid import uuid4
 from fastapi import HTTPException
+from fastapi.testclient import TestClient
 
+from backend.app import app
 from backend.orchestration.router import require_owner
 from backend.orchestration.service import start_run, decide, get_run
 from backend.orchestration.state import Approval, RunStatus, RunView, StartRun
@@ -26,11 +28,12 @@ class OrchestrationTests(unittest.TestCase):
 
     def test_graph_parses_and_persists(self):
         prd = "## Acceptance criteria\n- User can log in\n- Invalid login shows error"
-        with patch("backend.orchestration.storage.insert_run", side_effect=lambda run, owner: run) as insert:
-            run = start_run(StartRun(prd=prd), "trusted-team")
+        with patch("backend.orchestration.storage.insert_run", side_effect=lambda run, owner, key, digest: run) as insert:
+            run = start_run(StartRun(prd=prd), "trusted-team", "req-123")
         self.assertEqual(run.status, RunStatus.AWAITING_APPROVAL)
         self.assertEqual(len(run.requirements), 2)
-        insert.assert_called_once()
+        self.assertEqual(insert.call_args.args[2], "req-123")
+        self.assertEqual(len(insert.call_args.args[3]), 64)
 
     def test_approval_delegates_to_atomic_storage(self):
         run_id = uuid4()
@@ -46,6 +49,20 @@ class OrchestrationTests(unittest.TestCase):
         with patch("backend.orchestration.storage.read_run", return_value=expected) as read:
             self.assertEqual(get_run(run_id, "trusted-team"), expected)
         read.assert_called_once_with(run_id, "trusted-team")
+
+    def test_http_flag_and_auth(self):
+        client = TestClient(app)
+        payload = {"prd": "## Acceptance criteria\n- Login works"}
+        with patch.dict(os.environ, {"ENABLE_ORCHESTRATION": "false"}):
+            self.assertEqual(client.post("/api/orchestration/runs", json=payload).status_code, 404)
+        with patch.dict(os.environ, {"ENABLE_ORCHESTRATION": "true", "ORCHESTRATION_API_TOKEN": "secret"}):
+            self.assertEqual(client.post("/api/orchestration/runs", json=payload).status_code, 401)
+            with patch("backend.orchestration.router.start_run") as start:
+                start.return_value = RunView(id=uuid4(), status=RunStatus.AWAITING_APPROVAL, framework="playwright")
+                response = client.post("/api/orchestration/runs", json=payload,
+                    headers={"Authorization": "Bearer secret", "Idempotency-Key": "test-1"})
+                self.assertEqual(response.status_code, 201)
+                self.assertEqual(start.call_args.args[2], "test-1")
 
 
 if __name__ == "__main__":
