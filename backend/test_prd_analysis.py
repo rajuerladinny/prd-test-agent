@@ -54,7 +54,7 @@ class PrdAnalysisTests(unittest.TestCase):
         self.assertEqual(report.requirements[0].source_line, 11)
 
     def test_review_gate_and_traceability(self):
-        analysis = analyze_prd("## Acceptance criteria\\n- Login succeeds\\n- Logout succeeds")
+        analysis = analyze_prd("## Acceptance criteria\n- Login succeeds\n- Logout succeeds")
         partial = review_requirements(ReviewRequest(
             analysis=analysis,
             decisions=[RequirementDecision(requirement_id="REQ-001", decision="approved")],
@@ -70,7 +70,7 @@ class PrdAnalysisTests(unittest.TestCase):
         self.assertTrue(complete.ready_for_generation)
 
     def test_review_rejects_unknown_and_duplicate_ids(self):
-        analysis = analyze_prd("## Acceptance criteria\\n- Login succeeds")
+        analysis = analyze_prd("## Acceptance criteria\n- Login succeeds")
         for decisions in [
             [RequirementDecision(requirement_id="REQ-999", decision="approved")],
             [RequirementDecision(requirement_id="REQ-001", decision="approved")] * 2,
@@ -80,7 +80,7 @@ class PrdAnalysisTests(unittest.TestCase):
 
     def test_review_endpoint_is_authenticated(self):
         client = TestClient(app)
-        analysis = analyze_prd("## Acceptance criteria\\n- Login succeeds")
+        analysis = analyze_prd("## Acceptance criteria\n- Login succeeds")
         payload = {"analysis": analysis.model_dump(mode="json"),
                    "decisions": [{"requirement_id": "REQ-001", "decision": "approved"}]}
         with patch.dict("os.environ", {"ENABLE_ORCHESTRATION": "true", "ORCHESTRATION_API_TOKEN": "secret"}):
