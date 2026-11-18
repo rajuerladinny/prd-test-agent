@@ -25,3 +25,9 @@ Run node --test scripts/core.test.mjs for the unit checks. For the browser regre
 
 ## GitHub Actions
 The included pull_request workflow runs the bundled example against the checked-out merge candidate and uploads evidence. To use your own project, update the workflow's npm test arguments to point to your committed PRD and reviewed plan, start your app or set TARGET_URL to a preview of the same revision. Add playwright as a required status check in the target branch rules if it should gate merging. GitHub App installation, chat, PR writeback, approvals and merge automation are future work.
+
+## Choose a test framework
+
+Choose Playwright, Cypress, or Selenium in the review screen. The downloaded plan saves that selection, and npm test uses it for each approved criterion. Existing plans default to Playwright. To run the same plan on a different engine, set TEST_FRAMEWORK to playwright, cypress, or selenium.
+
+For Cypress, install its browser bundle with npx cypress install if needed. Selenium uses Chrome and a matching driver (on PATH or resolved by Selenium Manager). Playwright uses its installed Chromium. All three write generated TypeScript, JSON results and a Markdown report in the run directory. Each CI matrix job tests the deliberately broken demo and the restored feature, then uploads its own evidence.
