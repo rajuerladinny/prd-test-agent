@@ -51,11 +51,15 @@ def generate_tests(request: TestGenerationRequest) -> TestGenerationReport:
     if request.code_evidence is not None:
         if request.code_evidence.missing_paths:
             raise ValueError("Code evidence snapshot contains missing paths")
-        expected_ids = {row.requirement_id for row in review.rows}
+        expected_rows = {row.requirement_id: row for row in review.rows}
+        expected_ids = set(expected_rows)
         seen = set()
         for mapping in request.code_evidence.mappings:
             if mapping.requirement_id not in expected_ids or mapping.requirement_id in seen:
                 raise ValueError("Code evidence requirement IDs do not match approved PRD")
+            row = expected_rows[mapping.requirement_id]
+            if mapping.requirement != row.requirement or mapping.source_line != row.source_line:
+                raise ValueError("Code evidence requirement text or source line mismatch")
             seen.add(mapping.requirement_id)
             for item in mapping.evidence:
                 if item.revision != request.code_evidence.revision:
