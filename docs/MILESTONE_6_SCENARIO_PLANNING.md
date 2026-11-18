@@ -21,3 +21,7 @@ Bind planning to owner-scoped persisted approvals, collect reviewer-verified inp
 ## Run-bound code preview
 
 `POST /api/orchestration/runs/{run_id}/scenarios/code/preview` accepts framework and reviewer-supplied specifications but **not** an arbitrary client plan. It reconstructs the candidate plan from owner-scoped stored requirement decisions and rejects mismatched or incomplete specifications. Reviewer identity and scenario approvals are still caller-asserted and not persisted; templates remain skipped. This is not an execution endpoint.
+
+## Execution-readiness audit
+
+`POST /api/orchestration/scenarios/execution/readiness` rejects reports claiming executable tests, mismatched frameworks, duplicate filenames, or missing skip markers, and returns blockers with `ready=false`. This is **not** an executor, a parser or a sandbox; skip markers are not sufficient proof of safety. Running reviewed tests requires a separately designed isolated runner with explicit authorization, trusted dependencies, resource limits and auditable results.
