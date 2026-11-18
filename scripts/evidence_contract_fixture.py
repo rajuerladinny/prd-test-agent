@@ -31,14 +31,14 @@ def pack():
 
 
 async def verify():
-    repo, sha, token = (os.environ[k] for k in ["GITHUB_REPOSITORY","GITHUB_SHA","GH_TOKEN"])
+    repo, sha, token = (os.environ[k] for k in ["GITHUB_REPOSITORY","PRODUCER_SHA","GH_TOKEN"])
     base = f"https://api.github.com/repos/{repo}/actions"
     headers = {"Authorization":"Bearer "+token}
     async with httpx.AsyncClient(timeout=10,trust_env=False) as client:
         for _ in range(60):
             reply = await client.get(base+"/runs",params={"head_sha":sha,"event":"push"},headers=headers)
             reply.raise_for_status()
-            runs = [r for r in reply.json()["workflow_runs"] if r["path"] == ".github/workflows/evidence-fixture.yml" and r["head_branch"]==os.environ["GITHUB_REF_NAME"]]
+            runs = [r for r in reply.json()["workflow_runs"] if r["path"] == ".github/workflows/evidence-fixture.yml" and r["head_branch"]==os.environ["PRODUCER_BRANCH"]]
             if runs and runs[0]["status"]=="completed":
                 break
             await asyncio.sleep(4)
