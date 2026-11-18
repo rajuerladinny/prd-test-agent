@@ -4,7 +4,7 @@ permissions:
   contents: read
 jobs:
   playwright:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -13,7 +13,28 @@ jobs:
           node-version: '24'
       - run: npm install --ignore-scripts
       - run: npx playwright install --with-deps chromium
-      - run: npm test
+      - run: node --test scripts/core.test.mjs
+      - name: Verify the cancellation regression is detected
+        shell: bash
+        run: |
+          cp demo/index.html "$RUNNER_TEMP/order-demo.html"
+          trap 'cp "$RUNNER_TEMP/order-demo.html" demo/index.html' EXIT
+          sed -i "/sessionStorage.setItem('status','Cancelled');/d" demo/index.html
+          if npm test; then
+            echo "Expected cancellation persistence to fail"
+            exit 1
+          fi
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const [run] = fs.readdirSync('results');
+          const rows = JSON.parse(fs.readFileSync('results/' + run + '/results.json'));
+          assert.deepEqual(rows.map(r => [r.id, r.status]), [['AC-1','Failed'], ['AC-2','Passed']]);
+          assert.match(rows[0].detail, /Pending/);
+          assert.match(rows[0].detail, /Cancelled/);
+          JS
+      - name: Verify the restored feature
+        run: npm test
       - uses: actions/upload-artifact@v4
         if: always()
         with:
