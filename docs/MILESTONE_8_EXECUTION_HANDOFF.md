@@ -33,3 +33,7 @@ Use `POST /api/orchestration/runs/{run_id}/execution/handoff/inspect` and `POST 
 ## GitHub artifact listing
 
 `POST /api/orchestration/execution/evidence/github-run/artifacts/inspect` first verifies the workflow metadata through GitHub, then lists up to 100 artifacts for that run, rejecting mismatched run IDs, expired artifacts, duplicate IDs and oversized listings. This does **not** download, inspect or authenticate artifact contents; observed pass/fail results and verified coverage remain unavailable. The GitHub repo-name validator rejects dot segments before constructing a URL.
+
+## Untrusted result artifact parser
+
+`result_artifact_parser.parse_untrusted_results` accepts up to 1 MiB of JSON with a strict `results` array (maximum 5,000 entries). Each row requires `scenario_id`, `requirement_id` and a `passed|failed|skipped|blocked` status. It rejects duplicate scenarios, unknown requirement mappings, unexpected fields and oversized payloads. Candidate counts are **not** verified execution results. This parser is not wired to GitHub artifact downloads yet; a future step must retrieve bytes from GitHub and validate provenance and integrity.
