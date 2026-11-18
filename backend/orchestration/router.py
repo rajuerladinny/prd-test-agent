@@ -40,6 +40,83 @@ def generate_test_scaffolds(payload: TestGenerationRequest, owner: str = Depends
 
 
 
+from .scenario_planning import ScenarioPlanRequest, ScenarioPlan, plan_scenarios
+
+
+@router.post("/scenarios/plan", response_model=ScenarioPlan)
+def preview_scenario_plan(payload: ScenarioPlanRequest, owner: str = Depends(require_owner)):
+    """Preview review-required scenario candidates without execution or writes."""
+    try:
+        return plan_scenarios(payload)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@router.post("/runs/{run_id}/scenarios/plan", response_model=ScenarioPlan)
+def plan_run_scenarios(run_id: UUID, owner: str = Depends(require_owner)):
+    """Plan from owner-scoped, persisted requirement approvals only."""
+    from .scenario_service import plan_for_run
+    return plan_for_run(run_id, owner)
+
+
+from .scenario_specifications import (SpecificationValidationRequest,
+    SpecificationValidationReport, validate_specifications)
+
+
+@router.post("/scenarios/specifications/validate", response_model=SpecificationValidationReport)
+def validate_scenario_specs(payload: SpecificationValidationRequest,
+                            owner: str = Depends(require_owner)):
+    """Validate human-authored scenario specs; does not persist reviewer approval."""
+    try:
+        return validate_specifications(payload)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+from .reviewed_code import ReviewedCodeRequest, ReviewedCodeReport, render_reviewed_code
+from .scenario_specifications import ReviewedScenario
+
+
+@router.post("/scenarios/code/preview", response_model=ReviewedCodeReport)
+def preview_reviewed_code(payload: ReviewedCodeRequest,
+                          owner: str = Depends(require_owner)):
+    """Return skipped framework templates from reviewed scenario specifications."""
+    try:
+        return render_reviewed_code(payload)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+class RunReviewedCodeRequest(BaseModel):
+    framework: Framework
+    specifications: list[ReviewedScenario]
+
+
+@router.post("/runs/{run_id}/scenarios/code/preview", response_model=ReviewedCodeReport)
+def preview_run_reviewed_code(run_id: UUID, payload: RunReviewedCodeRequest,
+                              owner: str = Depends(require_owner)):
+    """Reconstruct the scenario plan from persisted requirement approvals."""
+    from .reviewed_code_service import render_for_run
+    try:
+        return render_for_run(run_id, owner, payload.framework, payload.specifications)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+from .execution_readiness import (ExecutionReadinessRequest,
+    ExecutionReadinessReport, audit_execution_readiness)
+
+
+@router.post("/scenarios/execution/readiness", response_model=ExecutionReadinessReport)
+def check_execution_readiness(payload: ExecutionReadinessRequest,
+                              owner: str = Depends(require_owner)):
+    """Audit skipped templates; this endpoint never launches tests."""
+    try:
+        return audit_execution_readiness(payload)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
 class VerifiedRepositoryGenerationRequest(BaseModel):
     framework: Framework
     repository: RepositoryRequest
