@@ -30,6 +30,8 @@ class PostgresIntegrationTests(unittest.TestCase):
         with psycopg.connect(DSN) as conn:
             conn.execute("DROP TABLE IF EXISTS orchestration_runs")
             conn.execute(Path("backend/orchestration/migrations/001_runs.sql").read_text())
+        with psycopg.connect(DSN) as conn:
+            conn.execute(Path("backend/orchestration/migrations/002_requirement_reviews.sql").read_text())
         setup_checkpoints()
 
     @classmethod
@@ -37,7 +39,7 @@ class PostgresIntegrationTests(unittest.TestCase):
         if not DSN:
             return
         with psycopg.connect(DSN) as conn:
-            conn.execute("DROP TABLE IF EXISTS orchestration_runs")
+            conn.execute("DROP TABLE IF EXISTS orchestration_runs CASCADE")
         cls.env.stop()
 
     def test_checkpoint_survives_new_connection(self):
@@ -47,6 +49,19 @@ class PostgresIntegrationTests(unittest.TestCase):
         # read_checkpoint opens a new PostgreSQL connection and graph instance
         recovered = read_checkpoint(thread)
         self.assertEqual(recovered["requirements"], ["Login works"])
+
+    def test_persisted_requirement_review(self):
+        from backend.orchestration.review import RequirementDecision
+        from backend.orchestration.review_service import save_review, read_review
+        run = start_run(StartRun(prd="## Acceptance criteria\n- Login works"), "team-a")
+        result = save_review(run.id, "team-a", [
+            RequirementDecision(requirement_id="REQ-001", decision="approved")
+        ])
+        self.assertTrue(result.ready_for_generation)
+        self.assertEqual(read_review(run.id, "team-a").approved_count, 1)
+        with self.assertRaises(HTTPException) as unauthorized:
+            read_review(run.id, "team-b")
+        self.assertEqual(unauthorized.exception.status_code, 404)
 
     def test_idempotent_create_and_atomic_approval(self):
         payload = StartRun(prd="## Acceptance criteria\n- Logout works")

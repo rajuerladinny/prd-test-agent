@@ -31,6 +31,7 @@ def get_checkpoint(run_id: UUID, owner: str) -> dict:
     return {
         "status": state.get("status"),
         "requirements": state.get("requirements", []),
+        "analysis": state.get("analysis", {}),
         "error": state.get("error") or None,
     }
 

@@ -1,26 +1,29 @@
-"""Deterministic PRD-analysis graph with bounded retry for transient failures.
-
-Invalid PRDs are terminal validation failures; they are never retried.
-"""
+"""PRD analysis graph with typed source-grounded report and bounded retries."""
 from typing import TypedDict
 from langgraph.graph import StateGraph, START, END
 from langgraph.types import RetryPolicy
-from backend.drafting import criteria
+from .prd_analysis import analyze_prd
 
 
 class GraphState(TypedDict, total=False):
     prd: str
     requirements: list[str]
+    analysis: dict
     status: str
     error: str
 
 
 def analyze(state: GraphState) -> GraphState:
     try:
-        requirements = criteria(state["prd"])
-        return {"requirements": requirements, "status": "awaiting_approval", "error": ""}
+        report = analyze_prd(state["prd"])
+        return {
+            "requirements": [item.text for item in report.requirements],
+            "analysis": report.model_dump(mode="json"),
+            "status": "awaiting_approval",
+            "error": "",
+        }
     except ValueError as exc:
-        return {"requirements": [], "status": "failed", "error": str(exc)}
+        return {"requirements": [], "analysis": {}, "status": "failed", "error": str(exc)}
 
 
 def build_graph(checkpointer=None):
