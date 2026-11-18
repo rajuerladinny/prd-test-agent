@@ -9,6 +9,6 @@ cancel.hidden = state !== 'Pending';
 cancel.onclick = () => {
   statusLabel.textContent = 'Cancelled';
   cancel.hidden = true;
-  // Regression fixture: cancellation is lost on refresh.
+  sessionStorage.setItem('status','Cancelled');
 };
 </script>
