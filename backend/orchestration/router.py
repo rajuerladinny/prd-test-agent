@@ -117,6 +117,34 @@ def check_execution_readiness(payload: ExecutionReadinessRequest,
         raise HTTPException(422, str(exc)) from exc
 
 
+from .coverage_review import CoverageReviewRequest, CoverageReviewReport, review_coverage
+
+
+@router.post("/coverage/review", response_model=CoverageReviewReport)
+def preview_coverage_review(payload: CoverageReviewRequest,
+                            owner: str = Depends(require_owner)):
+    """Review traceability gaps without claiming observed test coverage."""
+    try:
+        return review_coverage(payload)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+class RunCoverageReviewRequest(BaseModel):
+    specifications: list[ReviewedScenario] = Field(default_factory=list)
+
+
+@router.post("/runs/{run_id}/coverage/review", response_model=CoverageReviewReport)
+def review_run_coverage(run_id: UUID, payload: RunCoverageReviewRequest,
+                        owner: str = Depends(require_owner)):
+    """Review coverage gaps using owner-scoped persisted requirement approvals."""
+    from .coverage_service import review_for_run
+    try:
+        return review_for_run(run_id, owner, payload.specifications)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
 class VerifiedRepositoryGenerationRequest(BaseModel):
     framework: Framework
     repository: RepositoryRequest
