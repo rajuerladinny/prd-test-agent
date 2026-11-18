@@ -9,6 +9,8 @@ from .prd_analysis import AnalysisReport, analyze_prd
 from .review import ReviewRequest, ReviewReport, RequirementDecision, review_requirements
 from .review_service import read_review, save_review
 from pydantic import BaseModel, Field
+from .github_analysis import RepositoryRequest, RepositorySnapshot, inspect_public_repository
+from .code_traceability import CodeTraceabilityReport, map_requirements_to_code
 
 router = APIRouter(prefix="/api/orchestration", tags=["orchestration"])
 
@@ -23,6 +25,29 @@ def require_owner(authorization: str | None = Header(default=None)) -> str:
     if scheme.lower() != "bearer" or not hmac.compare_digest(token, expected):
         raise HTTPException(401, "Invalid orchestration credentials")
     return "trusted-team"
+
+
+class CodeTraceabilityRequest(BaseModel):
+    analysis: AnalysisReport
+    snapshot: RepositorySnapshot
+
+
+@router.post("/repository/traceability", response_model=CodeTraceabilityReport)
+def code_traceability(payload: CodeTraceabilityRequest, owner: str = Depends(require_owner)):
+    """Generate candidate source evidence without asserting test coverage."""
+    try:
+        return map_requirements_to_code(payload.analysis, payload.snapshot)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@router.post("/repository/inspect", response_model=RepositorySnapshot)
+async def inspect_repository(payload: RepositoryRequest, owner: str = Depends(require_owner)):
+    """Read-only inspection of explicitly selected public repository paths."""
+    try:
+        return await inspect_public_repository(payload)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
 
 
 @router.post("/analysis", response_model=AnalysisReport)
