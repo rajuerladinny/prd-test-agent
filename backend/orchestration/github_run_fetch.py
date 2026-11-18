@@ -3,13 +3,9 @@
 Fetches run metadata from GitHub's REST API, not from a caller-supplied
 receipt. It does not fetch or authenticate test result artifacts.
 """
-import ipaddress
 import re
-import socket
-from urllib.parse import urlparse
 import httpx
-from pydantic import BaseModel, ConfigDict, Field
-from .github_provenance import GitHubRunReceipt
+from pydantic import BaseModel, ConfigDict
 
 _REPO = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 _SHA = re.compile(r"^[0-9a-f]{40}$")
