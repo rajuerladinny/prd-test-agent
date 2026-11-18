@@ -28,12 +28,20 @@ class OrchestrationTests(unittest.TestCase):
 
     def test_graph_parses_and_persists(self):
         prd = "## Acceptance criteria\n- User can log in\n- Invalid login shows error"
-        with patch("backend.orchestration.storage.insert_run", side_effect=lambda run, owner, key, digest: run) as insert:
+        with patch("backend.orchestration.service.analyze_with_checkpoint", return_value={"status": "awaiting_approval", "requirements": ["User can log in", "Invalid login shows error"]}), patch("backend.orchestration.storage.insert_run", side_effect=lambda run, owner, key, digest: run) as insert:
             run = start_run(StartRun(prd=prd), "trusted-team", "req-123")
         self.assertEqual(run.status, RunStatus.AWAITING_APPROVAL)
         self.assertEqual(len(run.requirements), 2)
         self.assertEqual(insert.call_args.args[2], "req-123")
         self.assertEqual(len(insert.call_args.args[3]), 64)
+
+    def test_checkpoint_read_checks_owner(self):
+        run_id = uuid4()
+        with patch("backend.orchestration.storage.read_run") as owner_check, patch("backend.orchestration.service.read_checkpoint", return_value={"status": "awaiting_approval", "requirements": ["Login"]}):
+            from backend.orchestration.service import get_checkpoint
+            state = get_checkpoint(run_id, "trusted-team")
+        owner_check.assert_called_once_with(run_id, "trusted-team")
+        self.assertEqual(state["requirements"], ["Login"])
 
     def test_approval_delegates_to_atomic_storage(self):
         run_id = uuid4()
