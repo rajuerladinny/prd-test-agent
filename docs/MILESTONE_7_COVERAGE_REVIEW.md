@@ -5,3 +5,7 @@
 This initial phase does **not** calculate observed coverage, execute tests, validate reviewer identities, or infer assertion quality from prose. `verified_coverage_pct` is always zero until an independently verified execution-evidence contract is implemented. Generated test previews do not yet carry scenario IDs, so attaching nonempty generated previews is rejected rather than guessing traceability.
 
 Next: introduce explicit scenario IDs in generated artifacts, verify run-scoped reviewer provenance, and consume signed/validated execution results from an isolated runner. Do not merge until CI and review pass.
+
+## Owner-scoped review endpoint
+
+`POST /api/orchestration/runs/{run_id}/coverage/review` reconstructs the scenario plan from the run's persisted requirement approvals, scoped to the authenticated owner. It accepts only scenario specification metadata, not an arbitrary plan. Missing scenario approvals are reported as gaps; caller-supplied reviewer identities are not yet independently verified or stored. This endpoint does not execute tests or assert verified coverage.
