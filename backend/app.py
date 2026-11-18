@@ -6,6 +6,7 @@ from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
 from .drafting import DraftRequest, ProviderError, Scenario, criteria, draft_steps
+from .orchestration.router import router as orchestration_router
 
 ROOT = Path(__file__).resolve().parents[1]
 LIMIT = 100_000
@@ -50,6 +51,7 @@ class DraftInputGuard:
 
 
 app.add_middleware(DraftInputGuard)
+app.include_router(orchestration_router)
 
 
 @app.get("/health")
