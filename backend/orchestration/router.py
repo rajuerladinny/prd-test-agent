@@ -74,6 +74,7 @@ def validate_scenario_specs(payload: SpecificationValidationRequest,
 
 
 from .reviewed_code import ReviewedCodeRequest, ReviewedCodeReport, render_reviewed_code
+from .scenario_specifications import ReviewedScenario
 
 
 @router.post("/scenarios/code/preview", response_model=ReviewedCodeReport)
@@ -82,6 +83,22 @@ def preview_reviewed_code(payload: ReviewedCodeRequest,
     """Return skipped framework templates from reviewed scenario specifications."""
     try:
         return render_reviewed_code(payload)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+class RunReviewedCodeRequest(BaseModel):
+    framework: Framework
+    specifications: list[ReviewedScenario]
+
+
+@router.post("/runs/{run_id}/scenarios/code/preview", response_model=ReviewedCodeReport)
+def preview_run_reviewed_code(run_id: UUID, payload: RunReviewedCodeRequest,
+                              owner: str = Depends(require_owner)):
+    """Reconstruct the scenario plan from persisted requirement approvals."""
+    from .reviewed_code_service import render_for_run
+    try:
+        return render_for_run(run_id, owner, payload.framework, payload.specifications)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
 
