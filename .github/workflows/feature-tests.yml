@@ -22,6 +22,8 @@ jobs:
         run: npx cypress install
       - if: matrix.framework == 'playwright'
         run: npx playwright install --with-deps chromium
+      - if: matrix.framework == 'playwright'
+        run: npm run build:ui && node --test scripts/review-ui.test.mjs
       - run: node --test scripts/core.test.mjs
       - name: Verify the cancellation regression is detected
         shell: bash

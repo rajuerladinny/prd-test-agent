@@ -1,0 +1,34 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {once} from 'node:events';
+import {readFile} from 'node:fs/promises';
+import {chromium} from 'playwright';
+
+test('upload, draft, review, edit and download a framework-specific plan', {timeout:60000}, async t => {
+  const server = spawn(process.execPath, ['scripts/review.mjs'], {env:{...process.env,OPENAI_API_KEY:''}});
+  t.after(() => server.kill());
+  await once(server.stdout,'data');
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.goto('http://127.0.0.1:4173');
+  await page.getByLabel('Upload Markdown PRD').setInputFiles('examples/feature.md');
+  await page.getByRole('button',{name:'Draft plan'}).click();
+  await page.getByRole('heading',{name:'Review scenarios'}).waitFor();
+  assert.equal(await page.getByLabel('Test steps',{exact:true}).first().inputValue(),'[]');
+  await page.getByRole('button',{name:'Load demo'}).click();
+  await page.waitForFunction(() => document.querySelector('article textarea')?.value.includes('reload'));
+  const box = page.getByRole('checkbox').first();
+  await box.check();
+  const steps = page.getByLabel('Test steps',{exact:true}).first();
+  await steps.fill((await steps.inputValue()) + ' ');
+  assert.equal(await box.isChecked(),false);
+  await box.check();
+  await page.getByLabel('Test framework').selectOption('selenium');
+  const downloaded = page.waitForEvent('download');
+  await page.getByRole('button',{name:'Download reviewed plan'}).click();
+  const plan = JSON.parse(await readFile(await (await downloaded).path(),'utf8'));
+  assert.equal(plan.framework,'selenium');
+  assert.deepEqual(plan.requirements.map(r => r.approved),[true,false]);
+});

@@ -49,3 +49,5 @@ A workflow step for a separate consumer repository looks like this. Replace AGEN
 The private agent repository must be available to the calling repository under GitHub Actions access settings. The pilot assumes an unauthenticated feature preview reachable by the runner and, for Selenium, Chrome and a compatible driver. The preview provider must bind the URL to the tested revision. The included Pilot integration workflow demonstrates this by serving the checked-out demo locally. Teams can require their pilot job in branch rules.
 
 For a three-PR pilot, record test authoring minutes, edits to generated steps, defects caught, and final reviewer sign-off per PR. Use the normal review and merge controls in the pilot repository.
+
+The review UI uses React 19, strict TypeScript, and Vite. Run npm start to build and serve it with the local drafting API. Run npm run build:ui for the standalone type check and production build.

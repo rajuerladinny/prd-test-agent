@@ -18,10 +18,13 @@ const server = http.createServer(async (req,res) => {
       res.end(JSON.stringify(texts.map((text,i)=>({text,approved:false,steps:drafts[i]??[]}))));
       return;
     }
-    const files={'/':'review/index.html','/core.mjs':'scripts/core.mjs','/feature.md':'examples/feature.md','/plan.json':'examples/plan.json'};
-    if(req.method!=='GET'||!Object.hasOwn(files,req.url)){res.writeHead(404).end();return;}
-    res.setHeader('Content-Type', req.url.endsWith('mjs')?'text/javascript':req.url==='/'?'text/html':'text/plain');
-    res.end(await readFile(files[req.url]));
+    const files={'/':'dist/review/index.html','/core.mjs':'scripts/core.mjs','/feature.md':'examples/feature.md','/plan.json':'examples/plan.json'};
+    const asset = /^\/assets\/[a-zA-Z0-9_-]+\.(js|css)$/.test(req.url);
+    const file = asset ? 'dist/review' + req.url : Object.hasOwn(files, req.url) && files[req.url];
+    if (req.method !== 'GET' || !file) { res.writeHead(404).end(); return; }
+    const mime = {html:'text/html', js:'text/javascript', mjs:'text/javascript', css:'text/css', json:'application/json'};
+    res.setHeader('Content-Type', mime[file.split('.').pop()] || 'text/plain');
+    res.end(await readFile(file));
   } catch(e){res.writeHead(400).end(e.message);}
 });
 server.listen(4173,'127.0.0.1',()=>console.log('Review at http://127.0.0.1:4173'));
