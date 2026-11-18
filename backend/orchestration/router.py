@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException
 from .service import decide, get_run, get_checkpoint, start_run
 from .state import Approval, RunView, StartRun
 from .prd_analysis import AnalysisReport, analyze_prd
+from .review import ReviewRequest, ReviewReport, review_requirements
 
 router = APIRouter(prefix="/api/orchestration", tags=["orchestration"])
 
@@ -27,6 +28,15 @@ def analyze_document(payload: StartRun, owner: str = Depends(require_owner)):
     """Preview extracted requirements without creating a run or writing checkpoints."""
     try:
         return analyze_prd(payload.prd)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@router.post("/analysis/review", response_model=ReviewReport)
+def preview_requirement_review(payload: ReviewRequest, owner: str = Depends(require_owner)):
+    """Validate decisions and preview the generation gate; does not persist approvals."""
+    try:
+        return review_requirements(payload)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
 
