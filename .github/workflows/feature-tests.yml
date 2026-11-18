@@ -3,7 +3,13 @@ on: [pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
-  playwright:
+  framework-tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        framework: [playwright, cypress, selenium]
+    env:
+      TEST_FRAMEWORK: ${{ matrix.framework }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -12,7 +18,10 @@ jobs:
         with:
           node-version: '24'
       - run: npm install --ignore-scripts
-      - run: npx playwright install --with-deps chromium
+      - if: matrix.framework == 'cypress'
+        run: npx cypress install
+      - if: matrix.framework == 'playwright'
+        run: npx playwright install --with-deps chromium
       - run: node --test scripts/core.test.mjs
       - name: Verify the cancellation regression is detected
         shell: bash
@@ -38,6 +47,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: feature-test-evidence
+          name: feature-test-evidence-${{ matrix.framework }}
           path: results/
           if-no-files-found: warn
