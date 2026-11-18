@@ -1,0 +1,12 @@
+**
+!package*.json
+!review/
+!review/**
+!scripts/
+!scripts/core.mjs
+!scripts/core.d.mts
+!backend/
+!backend/*.py
+!backend/requirements.txt
+!examples/
+!examples/**

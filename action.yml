@@ -37,7 +37,7 @@ runs:
     - name: Install test runner
       shell: bash
       working-directory: ${{ steps.prepare.outputs.directory }}
-      run: npm install --ignore-scripts
+      run: npm ci --ignore-scripts
     - name: Install Playwright Chromium
       if: steps.prepare.outputs.framework == 'playwright'
       shell: bash

@@ -7,7 +7,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "start": "node scripts/review.mjs",
+    "start": "python -m uvicorn backend.app:app --host 127.0.0.1 --port 4173",
     "test": "node scripts/run.mjs",
     "build:ui": "tsc -p review/tsconfig.json && vite build review --outDir ../dist/review --emptyOutDir",
     "prestart": "npm run build:ui"

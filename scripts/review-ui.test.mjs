@@ -1,15 +1,20 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
-import {once} from 'node:events';
+import {setTimeout as delay} from 'node:timers/promises';
 import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
 
 test('upload, draft, review, edit and download a framework-specific plan', {timeout:60000}, async t => {
-  const server = spawn(process.execPath, ['scripts/review.mjs'], {env:{...process.env,OPENAI_API_KEY:''}});
+  const server = spawn('python', ['-m','uvicorn','backend.app:app','--port','4173'], {env:{...process.env,OPENAI_API_KEY:''}});
   t.after(() => server.kill());
-  await once(server.stdout,'data');
-  const browser = await chromium.launch();
+  const deadline = Date.now() + 15000;
+  while (true) {
+    if (server.exitCode !== null || Date.now() >= deadline) throw Error('FastAPI failed to start.');
+    try { if ((await fetch('http://127.0.0.1:4173/health')).ok) break; } catch {}
+    await delay(100);
+  }
+  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH || undefined});
   t.after(() => browser.close());
   const page = await browser.newPage();
   await page.goto('http://127.0.0.1:4173');
