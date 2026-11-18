@@ -1,7 +1,7 @@
 """Owner-scoped generation with a single locked read of persisted approvals."""
 from uuid import UUID
 from fastapi import HTTPException
-from .service import get_checkpoint
+from .service import get_checkpoint, get_run
 from .prd_analysis import AnalysisReport
 from .review import ReviewRequest, RequirementDecision, review_requirements
 from .test_generation import Framework, TestGenerationRequest, TestGenerationReport, generate_tests
@@ -50,6 +50,9 @@ def generate_for_run(run_id: UUID, owner: str, framework: Framework,
 async def generate_with_verified_repository(run_id: UUID, owner: str, framework: Framework,
                                             repository_request: RepositoryRequest) -> TestGenerationReport:
     """Fetch pinned public GitHub files server-side; never trust client-supplied source evidence."""
+    run = get_run(run_id, owner)
+    if run.repository and run.repository.casefold() != repository_request.repository.casefold():
+        raise HTTPException(409, "Repository does not match the orchestration run")
     checkpoint = get_checkpoint(run_id, owner)
     if not checkpoint.get("analysis"):
         raise HTTPException(409, "Run does not contain structured PRD analysis")
