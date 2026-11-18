@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import type { Editor } from '../types';
 
 interface Props {
@@ -7,11 +8,11 @@ interface Props {
 }
 
 export function ScenarioEditor({scenario, onEdit, onApproval}: Props) {
+  const stepsId = useId();
   return <article>
     <h3>{scenario.text}</h3>
-    <label>Test steps
-      <textarea rows={5} value={scenario.source} onChange={event => onEdit(event.target.value)} />
-    </label>
+    <label htmlFor={stepsId}>Test steps</label>
+    <textarea id={stepsId} rows={5} value={scenario.source} onChange={event => onEdit(event.target.value)} />
     <label className="check">
       <input type="checkbox" checked={scenario.approved} onChange={event => onApproval(event.target.checked)} />
       Approve these steps
