@@ -50,7 +50,7 @@ class CoverageReviewTests(unittest.TestCase):
             GeneratedTest(requirement_id="REQ-001", framework="playwright",
                           filename="tests/test.spec.ts", content="test.skip('a', () => {});")],
             warnings=[])
-        with self.assertRaisesRegex(ValueError, "scenario IDs"):
+        with self.assertRaisesRegex(ValueError, "scenario ID"):
             review_coverage(CoverageReviewRequest(plan=self.plan, code=code))
 
 
