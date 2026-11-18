@@ -21,12 +21,21 @@ class ArtifactParseReport(BaseModel):
     warnings: list[str]
 
 
+def unique_fields(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("Duplicate JSON field")
+        result[key] = value
+    return result
+
+
 def parse_untrusted_results(raw: bytes, allowed_scenarios: dict[str, str]) -> ArtifactParseReport:
     if len(raw) > 1024 * 1024:
         raise ValueError("Result artifact exceeds 1 MiB limit")
     try:
-        payload = json.loads(raw)
-    except (ValueError, UnicodeDecodeError) as exc:
+        payload = json.loads(raw, object_pairs_hook=unique_fields)
+    except (ValueError, UnicodeDecodeError, RecursionError) as exc:
         raise ValueError("Result artifact is not valid JSON") from exc
     if not isinstance(payload, dict) or set(payload) != {"results"} or not isinstance(payload["results"], list):
         raise ValueError("Expected a results array and no extra fields")

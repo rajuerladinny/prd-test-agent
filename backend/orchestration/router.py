@@ -406,3 +406,36 @@ def checkpoint(run_id: UUID, owner: str = Depends(require_owner)):
 @router.post("/runs/{run_id}/approval", response_model=RunView)
 def approve_run(run_id: UUID, payload: Approval, owner: str = Depends(require_owner)):
     return decide(run_id, payload, owner)
+
+
+from .scenario_service import plan_for_run
+from .verified_artifact import EvidenceSelection, Producer, VerifiedArtifactReport, evidence_prefix, verified_artifact
+
+
+@router.get("/runs/{run_id}/execution/evidence/contract")
+def evidence_contract(run_id: UUID, framework: Framework, owner: str = Depends(require_owner)):
+    scenarios = [row.model_dump(mode="json") for row in plan_for_run(run_id, owner).scenarios]
+    return {"artifact_name_prefix": evidence_prefix(run_id, framework, scenarios),
+            "scenario_requirements": {s["scenario_id"]: s["requirement_id"] for s in scenarios}}
+
+
+@router.post("/runs/{run_id}/execution/evidence/report", response_model=VerifiedArtifactReport)
+async def report_from_artifact(run_id: UUID, payload: EvidenceSelection, owner: str = Depends(require_owner)):
+    import httpx
+    from pydantic import ValidationError
+    plan = plan_for_run(run_id, owner)
+    token = os.getenv("GITHUB_ACTIONS_READ_TOKEN")
+    if not token:
+        raise HTTPException(503, "GitHub Actions read token is not configured")
+    try:
+        producer = Producer.configured()
+    except ValidationError:
+        raise HTTPException(503, "Trusted evidence producer is not configured") from None
+    try:
+        async with httpx.AsyncClient(timeout=10, trust_env=False, follow_redirects=False) as client:
+            return await verified_artifact(client, producer, token, run_id, payload,
+                [row.model_dump(mode="json") for row in plan.scenarios])
+    except (httpx.HTTPError, TimeoutError):
+        raise HTTPException(502, "Unable to retrieve GitHub evidence") from None
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from None
