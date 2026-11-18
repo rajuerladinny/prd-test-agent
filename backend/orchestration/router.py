@@ -130,6 +130,21 @@ def preview_coverage_review(payload: CoverageReviewRequest,
         raise HTTPException(422, str(exc)) from exc
 
 
+class RunCoverageReviewRequest(BaseModel):
+    specifications: list[ReviewedScenario] = Field(default_factory=list)
+
+
+@router.post("/runs/{run_id}/coverage/review", response_model=CoverageReviewReport)
+def review_run_coverage(run_id: UUID, payload: RunCoverageReviewRequest,
+                        owner: str = Depends(require_owner)):
+    """Review coverage gaps using owner-scoped persisted requirement approvals."""
+    from .coverage_service import review_for_run
+    try:
+        return review_for_run(run_id, owner, payload.specifications)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
 class VerifiedRepositoryGenerationRequest(BaseModel):
     framework: Framework
     repository: RepositoryRequest
