@@ -7,6 +7,7 @@ import re
 from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 from .review import ReviewRequest, review_requirements
+from .code_traceability import CodeTraceabilityReport
 
 
 Framework = Literal["playwright", "cypress", "selenium"]
@@ -17,6 +18,7 @@ class TestGenerationRequest(BaseModel):
     review: ReviewRequest
     framework: Framework
     suite_name: str = Field(default="PRD acceptance", min_length=1, max_length=80)
+    code_evidence: CodeTraceabilityReport | None = None
 
 
 class GeneratedTest(BaseModel):
@@ -26,6 +28,7 @@ class GeneratedTest(BaseModel):
     content: str
     executable: bool = False
     review_required: bool = True
+    evidence_paths: list[str] = Field(default_factory=list)
 
 
 class TestGenerationReport(BaseModel):
@@ -44,6 +47,22 @@ def generate_tests(request: TestGenerationRequest) -> TestGenerationReport:
     review = review_requirements(request.review)
     if not review.ready_for_generation:
         raise ValueError("All unambiguous PRD requirements must be explicitly approved before generation")
+    evidence_by_id = {}
+    if request.code_evidence is not None:
+        if request.code_evidence.missing_paths:
+            raise ValueError("Code evidence snapshot contains missing paths")
+        expected_ids = {row.requirement_id for row in review.rows}
+        seen = set()
+        for mapping in request.code_evidence.mappings:
+            if mapping.requirement_id not in expected_ids or mapping.requirement_id in seen:
+                raise ValueError("Code evidence requirement IDs do not match approved PRD")
+            seen.add(mapping.requirement_id)
+            for item in mapping.evidence:
+                if item.revision != request.code_evidence.revision:
+                    raise ValueError("Code evidence revision mismatch")
+            evidence_by_id[mapping.requirement_id] = sorted({item.path for item in mapping.evidence})
+        if seen != expected_ids:
+            raise ValueError("Code evidence is incomplete for approved PRD")
     generated = []
     for row in review.rows:
         label = safe_label(row.requirement)
@@ -72,9 +91,11 @@ def generate_tests(request: TestGenerationRequest) -> TestGenerationReport:
                 "    pass\n")
         generated.append(GeneratedTest(
             requirement_id=row.requirement_id, framework=request.framework,
-            filename=filename, content=content))
+            filename=filename, content=content,
+            evidence_paths=evidence_by_id.get(row.requirement_id, [])))
     return TestGenerationReport(
         framework=request.framework, generated=generated, generation_ready=True,
         warnings=["Generated files are skipped templates, not runnable coverage.",
                   "Human review must add real selectors, setup and assertions before enabling tests.",
+                  "Code evidence is candidate-only and does not verify assertions or coverage.",
                   "No repository writes or test execution were performed."])
