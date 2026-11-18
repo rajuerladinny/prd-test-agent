@@ -52,6 +52,13 @@ def preview_scenario_plan(payload: ScenarioPlanRequest, owner: str = Depends(req
         raise HTTPException(422, str(exc)) from exc
 
 
+@router.post("/runs/{run_id}/scenarios/plan", response_model=ScenarioPlan)
+def plan_run_scenarios(run_id: UUID, owner: str = Depends(require_owner)):
+    """Plan from owner-scoped, persisted requirement approvals only."""
+    from .scenario_service import plan_for_run
+    return plan_for_run(run_id, owner)
+
+
 class VerifiedRepositoryGenerationRequest(BaseModel):
     framework: Framework
     repository: RepositoryRequest
