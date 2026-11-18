@@ -241,6 +241,20 @@ def validate_execution_evidence_candidates(payload: CandidateEvidenceRequest,
         raise HTTPException(422, str(exc)) from exc
 
 
+from .github_provenance import (ProvenanceMatchRequest, ProvenanceMatchReport,
+    match_provenance_metadata)
+
+
+@router.post("/execution/evidence/provenance/match", response_model=ProvenanceMatchReport)
+def match_candidate_provenance(payload: ProvenanceMatchRequest,
+                               owner: str = Depends(require_owner)):
+    """Compare caller-supplied metadata; does not independently verify GitHub."""
+    try:
+        return match_provenance_metadata(payload)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
 class VerifiedRepositoryGenerationRequest(BaseModel):
     framework: Framework
     repository: RepositoryRequest
