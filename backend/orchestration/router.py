@@ -1,8 +1,4 @@
-"""Feature-flagged, single-team authenticated orchestration API.
-
-Bearer authentication is an interim protection; replace with per-user OIDC/JWT
-and tenancy controls before exposing to multiple teams.
-"""
+"""Feature-flagged single-team orchestration API (not public multi-tenant auth)."""
 import hmac
 import os
 from uuid import UUID
@@ -26,8 +22,12 @@ def require_owner(authorization: str | None = Header(default=None)) -> str:
 
 
 @router.post("/runs", response_model=RunView, status_code=201)
-def create_run(payload: StartRun, owner: str = Depends(require_owner)):
-    return start_run(payload, owner)
+def create_run(
+    payload: StartRun,
+    owner: str = Depends(require_owner),
+    idempotency_key: str | None = Header(default=None, min_length=1, max_length=128, alias="Idempotency-Key"),
+):
+    return start_run(payload, owner, idempotency_key)
 
 
 @router.get("/runs/{run_id}", response_model=RunView)
