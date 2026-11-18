@@ -23,6 +23,7 @@ class TestGenerationRequest(BaseModel):
 
 class GeneratedTest(BaseModel):
     requirement_id: str
+    scenario_id: str | None = None
     framework: Framework
     filename: str
     content: str
