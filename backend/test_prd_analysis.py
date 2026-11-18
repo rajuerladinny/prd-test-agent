@@ -1,0 +1,29 @@
+"""PRD analysis agent tests."""
+import unittest
+from backend.orchestration.prd_analysis import analyze_prd
+
+
+class PrdAnalysisTests(unittest.TestCase):
+    def test_source_traceability_and_stable_ids(self):
+        report = analyze_prd("# Login\n## Acceptance criteria\n- Login succeeds\n- Invalid password shows error\n## Notes\n- Not a criterion")
+        self.assertEqual([r.id for r in report.requirements], ["REQ-001", "REQ-002"])
+        self.assertEqual([r.source_line for r in report.requirements], [3, 4])
+        self.assertEqual(report.total, 2)
+        self.assertTrue(report.coverage_ready)
+
+    def test_ambiguous_language_is_flagged_not_invented(self):
+        report = analyze_prd("## Acceptance criteria\n- Page loads quickly\n- Login works")
+        self.assertFalse(report.coverage_ready)
+        self.assertEqual(report.requirements[0].ambiguity_flags, ["vague_quality"])
+        self.assertFalse(report.requirements[0].testable)
+        self.assertTrue(report.requirements[1].testable)
+        self.assertEqual(len(report.questions), 1)
+
+    def test_duplicate_or_missing_criteria_rejected(self):
+        for text in ["# No criteria", "## Acceptance criteria\n- Same\n- Same"]:
+            with self.subTest(text=text), self.assertRaises(ValueError):
+                analyze_prd(text)
+
+
+if __name__ == "__main__":
+    unittest.main()
