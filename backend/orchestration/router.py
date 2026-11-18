@@ -227,6 +227,20 @@ def preview_run_handoff_report(run_id: UUID, payload: RunHandoffRequest,
         raise HTTPException(422, str(exc)) from exc
 
 
+from .evidence_validation import (CandidateEvidenceRequest, CandidateEvidenceReport,
+    validate_candidate_evidence)
+
+
+@router.post("/execution/evidence/candidates/validate", response_model=CandidateEvidenceReport)
+def validate_execution_evidence_candidates(payload: CandidateEvidenceRequest,
+                                           owner: str = Depends(require_owner)):
+    """Validate untrusted result metadata; never certify CI provenance."""
+    try:
+        return validate_candidate_evidence(payload)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
 class VerifiedRepositoryGenerationRequest(BaseModel):
     framework: Framework
     repository: RepositoryRequest
