@@ -283,6 +283,26 @@ async def inspect_github_run(payload: FetchGitHubRunRequest,
         raise HTTPException(502, "GitHub workflow metadata unavailable") from exc
 
 
+from .github_artifact_listing import ArtifactListing, list_github_run_artifacts
+
+
+@router.post("/execution/evidence/github-run/artifacts/inspect", response_model=ArtifactListing)
+async def inspect_github_run_artifacts(payload: FetchGitHubRunRequest,
+                                       owner: str = Depends(require_owner)):
+    """Fetch artifact listing; do not certify artifact contents or results."""
+    import httpx
+    token = os.getenv("GITHUB_ACTIONS_READ_TOKEN", "")
+    if not token:
+        raise HTTPException(503, "GitHub Actions read token is not configured")
+    try:
+        return await list_github_run_artifacts(
+            payload.repository, payload.workflow_run_id, payload.expected_sha, token)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (httpx.HTTPStatusError, httpx.RequestError) as exc:
+        raise HTTPException(502, "GitHub artifact metadata unavailable") from exc
+
+
 class VerifiedRepositoryGenerationRequest(BaseModel):
     framework: Framework
     repository: RepositoryRequest
