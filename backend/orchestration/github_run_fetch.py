@@ -7,7 +7,7 @@ import re
 import httpx
 from pydantic import BaseModel, ConfigDict
 
-_REPO = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+_REPO = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.-]*/[A-Za-z0-9_][A-Za-z0-9_.-]*$")
 _SHA = re.compile(r"^[0-9a-f]{40}$")
 
 
@@ -26,7 +26,7 @@ class VerifiedRunMetadata(BaseModel):
 
 async def fetch_github_run_metadata(repository: str, workflow_run_id: int,
                                     expected_sha: str, token: str) -> VerifiedRunMetadata:
-    if not _REPO.fullmatch(repository) or not _SHA.fullmatch(expected_sha):
+    if (not _REPO.fullmatch(repository) or any(part in (".", "..") for part in repository.split("/"))\n            or not _SHA.fullmatch(expected_sha)):
         raise ValueError("Invalid repository or immutable revision SHA")
     if workflow_run_id <= 0:
         raise ValueError("Invalid workflow run ID")
