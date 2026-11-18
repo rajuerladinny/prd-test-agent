@@ -103,6 +103,20 @@ def preview_run_reviewed_code(run_id: UUID, payload: RunReviewedCodeRequest,
         raise HTTPException(422, str(exc)) from exc
 
 
+from .execution_readiness import (ExecutionReadinessRequest,
+    ExecutionReadinessReport, audit_execution_readiness)
+
+
+@router.post("/scenarios/execution/readiness", response_model=ExecutionReadinessReport)
+def check_execution_readiness(payload: ExecutionReadinessRequest,
+                              owner: str = Depends(require_owner)):
+    """Audit skipped templates; this endpoint never launches tests."""
+    try:
+        return audit_execution_readiness(payload)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
 class VerifiedRepositoryGenerationRequest(BaseModel):
     framework: Framework
     repository: RepositoryRequest
