@@ -203,6 +203,30 @@ def preview_handoff_report(payload: HandoffReport,
         raise HTTPException(422, str(exc)) from exc
 
 
+@router.post("/runs/{run_id}/execution/handoff/inspect", response_model=RunnerAdapterDecision)
+def inspect_run_handoff(run_id: UUID, payload: RunHandoffRequest,
+                        owner: str = Depends(require_owner)):
+    """Rebuild run-scoped preview before inspecting runner compatibility."""
+    from .handoff_service import handoff_for_run
+    try:
+        handoff = handoff_for_run(run_id, owner, payload.framework, payload.specifications)
+        return inspect_runner_handoff(handoff, payload.framework)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@router.post("/runs/{run_id}/execution/handoff/report/preview", response_model=PreviewSummary)
+def preview_run_handoff_report(run_id: UUID, payload: RunHandoffRequest,
+                               owner: str = Depends(require_owner)):
+    """Report only server-derived, owner-scoped preview metadata."""
+    from .handoff_service import handoff_for_run
+    try:
+        handoff = handoff_for_run(run_id, owner, payload.framework, payload.specifications)
+        return summarize_handoff(handoff)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
 class VerifiedRepositoryGenerationRequest(BaseModel):
     framework: Framework
     repository: RepositoryRequest
