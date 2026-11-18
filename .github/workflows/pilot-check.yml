@@ -1,0 +1,21 @@
+name: Pilot integration
+on: [pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  pilot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Serve this revision of the sample feature
+        shell: bash
+        run: |
+          python -m http.server 4175 --bind 127.0.0.1 --directory demo > "$RUNNER_TEMP/demo.log" 2>&1 &
+          curl --fail --silent --retry 5 --retry-connrefused http://127.0.0.1:4175/ > /dev/null
+      - uses: ./
+        with:
+          prd: examples/feature.md
+          plan: examples/plan.json
+          preview-url: http://127.0.0.1:4175
+          artifact-name: pilot-feature-evidence

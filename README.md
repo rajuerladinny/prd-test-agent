@@ -31,3 +31,21 @@ The included pull_request workflow runs the bundled example against the checked-
 Choose Playwright, Cypress, or Selenium in the review screen. The downloaded plan saves that selection, and npm test uses it for each approved criterion. Existing plans default to Playwright. To run the same plan on a different engine, set TEST_FRAMEWORK to playwright, cypress, or selenium.
 
 For Cypress, install its browser bundle with npx cypress install if needed. Selenium uses Chrome and a matching driver (on PATH or resolved by Selenium Manager). Playwright uses its installed Chromium. All three write generated TypeScript, JSON results and a Markdown report in the run directory. Each CI matrix job tests the deliberately broken demo and the restored feature, then uploads its own evidence.
+
+## Pilot on a team pull request
+
+The repository root is a GitHub composite action. A team can check out its application, start the feature from that revision (or deploy it to a revision-specific preview), then invoke the action. The runner uses the framework saved in the reviewed plan. The job fails for a failed assertion, an unresolved requirement, a runner error, or invalid inputs. A completed run publishes a requirement status table to the job summary and uploads evidence even when a test fails.
+
+A workflow step for a separate consumer repository looks like this. Replace AGENT_COMMIT_SHA with a reviewed full commit SHA from this repository. Use an Ubuntu 24.04 runner and set job permissions to contents: read. Place this step after checkout and preview startup.
+
+```yaml
+- uses: rajuerladinny/prd-test-agent@AGENT_COMMIT_SHA
+  with:
+    prd: qa/feature.md
+    plan: qa/plan.json
+    preview-url: ${{ steps.preview.outputs.url }}
+```
+
+The private agent repository must be available to the calling repository under GitHub Actions access settings. The pilot assumes an unauthenticated feature preview reachable by the runner and, for Selenium, Chrome and a compatible driver. The preview provider must bind the URL to the tested revision. The included Pilot integration workflow demonstrates this by serving the checked-out demo locally. Teams can require their pilot job in branch rules.
+
+For a three-PR pilot, record test authoring minutes, edits to generated steps, defects caught, and final reviewer sign-off per PR. Use the normal review and merge controls in the pilot repository.
