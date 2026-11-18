@@ -174,6 +174,35 @@ def preview_run_handoff(run_id: UUID, payload: RunHandoffRequest,
         raise HTTPException(422, str(exc)) from exc
 
 
+from .runner_adapter import RunnerEngine, RunnerAdapterDecision, inspect_runner_handoff
+from .preview_reporting import PreviewSummary, summarize_handoff
+
+
+class RunnerHandoffInspectionRequest(BaseModel):
+    handoff: HandoffReport
+    engine: RunnerEngine
+
+
+@router.post("/execution/handoff/inspect", response_model=RunnerAdapterDecision)
+def inspect_handoff(payload: RunnerHandoffInspectionRequest,
+                    owner: str = Depends(require_owner)):
+    """Inspect handoff without dispatching a runner."""
+    try:
+        return inspect_runner_handoff(payload.handoff, payload.engine)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@router.post("/execution/handoff/report/preview", response_model=PreviewSummary)
+def preview_handoff_report(payload: HandoffReport,
+                           owner: str = Depends(require_owner)):
+    """Summarize unexecuted scaffold metadata only."""
+    try:
+        return summarize_handoff(payload)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
 class VerifiedRepositoryGenerationRequest(BaseModel):
     framework: Framework
     repository: RepositoryRequest
