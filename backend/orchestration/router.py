@@ -27,6 +27,18 @@ def require_owner(authorization: str | None = Header(default=None)) -> str:
     return "trusted-team"
 
 
+from .test_generation import TestGenerationRequest, TestGenerationReport, generate_tests
+
+
+@router.post("/tests/generate", response_model=TestGenerationReport)
+def generate_test_scaffolds(payload: TestGenerationRequest, owner: str = Depends(require_owner)):
+    """Generate skipped test templates only after explicit requirement review."""
+    try:
+        return generate_tests(payload)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
 class CodeTraceabilityRequest(BaseModel):
     analysis: AnalysisReport
     snapshot: RepositorySnapshot
