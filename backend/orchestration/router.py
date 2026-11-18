@@ -5,6 +5,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Header, HTTPException
 from .service import decide, get_run, get_checkpoint, start_run
 from .state import Approval, RunView, StartRun
+from .prd_analysis import AnalysisReport, analyze_prd
 
 router = APIRouter(prefix="/api/orchestration", tags=["orchestration"])
 
@@ -19,6 +20,15 @@ def require_owner(authorization: str | None = Header(default=None)) -> str:
     if scheme.lower() != "bearer" or not hmac.compare_digest(token, expected):
         raise HTTPException(401, "Invalid orchestration credentials")
     return "trusted-team"
+
+
+@router.post("/analysis", response_model=AnalysisReport)
+def analyze_document(payload: StartRun, owner: str = Depends(require_owner)):
+    """Preview extracted requirements without creating a run or writing checkpoints."""
+    try:
+        return analyze_prd(payload.prd)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
 
 
 @router.post("/runs", response_model=RunView, status_code=201)
