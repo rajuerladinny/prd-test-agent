@@ -53,7 +53,7 @@ class PostgresIntegrationTests(unittest.TestCase):
     def test_persisted_requirement_review(self):
         from backend.orchestration.review import RequirementDecision
         from backend.orchestration.review_service import save_review, read_review
-        run = start_run(StartRun(prd="## Acceptance criteria\\n- Login works"), "team-a")
+        run = start_run(StartRun(prd="## Acceptance criteria\n- Login works"), "team-a")
         result = save_review(run.id, "team-a", [
             RequirementDecision(requirement_id="REQ-001", decision="approved")
         ])
