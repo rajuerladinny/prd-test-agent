@@ -6,7 +6,9 @@ from fastapi import APIRouter, Depends, Header, HTTPException
 from .service import decide, get_run, get_checkpoint, start_run
 from .state import Approval, RunView, StartRun
 from .prd_analysis import AnalysisReport, analyze_prd
-from .review import ReviewRequest, ReviewReport, review_requirements
+from .review import ReviewRequest, ReviewReport, RequirementDecision, review_requirements
+from .review_service import read_review, save_review
+from pydantic import BaseModel, Field
 
 router = APIRouter(prefix="/api/orchestration", tags=["orchestration"])
 
@@ -39,6 +41,21 @@ def preview_requirement_review(payload: ReviewRequest, owner: str = Depends(requ
         return review_requirements(payload)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
+
+
+class SaveReviewRequest(BaseModel):
+    decisions: list[RequirementDecision] = Field(default_factory=list)
+
+
+@router.put("/runs/{run_id}/requirements/review", response_model=ReviewReport)
+def persist_requirement_review(run_id: UUID, payload: SaveReviewRequest,
+                               owner: str = Depends(require_owner)):
+    return save_review(run_id, owner, payload.decisions)
+
+
+@router.get("/runs/{run_id}/requirements/review", response_model=ReviewReport)
+def retrieve_requirement_review(run_id: UUID, owner: str = Depends(require_owner)):
+    return read_review(run_id, owner)
 
 
 @router.post("/runs", response_model=RunView, status_code=201)
