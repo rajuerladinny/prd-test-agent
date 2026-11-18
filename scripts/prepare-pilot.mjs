@@ -30,7 +30,7 @@ if (!Array.isArray(document.requirements) || requirements.length !== document.re
 }
 for (const item of document.requirements) if (item.approved === true) validate(item.steps);
 const directory = await mkdtemp(join(env.RUNNER_TEMP, 'prd-pilot-'));
-for (const path of ['package.json', 'scripts', 'tsconfig.json', 'cypress.config.mjs']) {
+for (const path of ['package.json', 'package-lock.json', 'scripts', 'tsconfig.json', 'cypress.config.mjs']) {
   await cp(join(env.GITHUB_ACTION_PATH, path), join(directory, path), { recursive: true });
 }
 await cp(prd, join(directory, 'feature.md'));

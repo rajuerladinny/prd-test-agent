@@ -1,6 +1,7 @@
-# PRD test agent — first Playwright slice
-Requires Node 24 and npm. From this folder:
+# PRD Test Agent
+Requires Node 24, npm, and Python 3.12. From this folder:
 
+    python -m pip install -r backend/requirements.txt
     npm install
     npx playwright install chromium
     npm start
@@ -49,3 +50,11 @@ A workflow step for a separate consumer repository looks like this. Replace AGEN
 The private agent repository must be available to the calling repository under GitHub Actions access settings. The pilot assumes an unauthenticated feature preview reachable by the runner and, for Selenium, Chrome and a compatible driver. The preview provider must bind the URL to the tested revision. The included Pilot integration workflow demonstrates this by serving the checked-out demo locally. Teams can require their pilot job in branch rules.
 
 For a three-PR pilot, record test authoring minutes, edits to generated steps, defects caught, and final reviewer sign-off per PR. Use the normal review and merge controls in the pilot repository.
+
+The review UI uses React 19, strict TypeScript, and Vite. Run npm start to build and serve it with the local drafting API. Run npm run build:ui for the standalone type check and production build.
+
+## Backend and deployment
+
+FastAPI serves the React build, the drafting endpoint, and GET /health. Python owns the review API. The Playwright, Cypress and Selenium runners remain in Node for GitHub Actions. Use a Python virtual environment for the server. Run python -m unittest backend.test_app to verify the API independently.
+
+To build the deployable review service, run docker build -t prd-review . and docker run --rm -p 127.0.0.1:4173:4173 prd-review. Set REVIEW_ORIGIN to the exact browser origin when using a different address. Supply optional model credentials only to the runtime. This deployment is for a single trusted team behind access control. Tenant accounts and user-specific GitHub App authentication are pending.
