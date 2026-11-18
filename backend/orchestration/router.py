@@ -73,6 +73,19 @@ def validate_scenario_specs(payload: SpecificationValidationRequest,
         raise HTTPException(422, str(exc)) from exc
 
 
+from .reviewed_code import ReviewedCodeRequest, ReviewedCodeReport, render_reviewed_code
+
+
+@router.post("/scenarios/code/preview", response_model=ReviewedCodeReport)
+def preview_reviewed_code(payload: ReviewedCodeRequest,
+                          owner: str = Depends(require_owner)):
+    """Return skipped framework templates from reviewed scenario specifications."""
+    try:
+        return render_reviewed_code(payload)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
 class VerifiedRepositoryGenerationRequest(BaseModel):
     framework: Framework
     repository: RepositoryRequest
