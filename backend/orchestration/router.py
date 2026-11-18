@@ -145,6 +145,19 @@ def review_run_coverage(run_id: UUID, payload: RunCoverageReviewRequest,
         raise HTTPException(422, str(exc)) from exc
 
 
+from .execution_handoff import HandoffRequest, HandoffReport, build_handoff
+
+
+@router.post("/execution/handoff/preview", response_model=HandoffReport)
+def preview_execution_handoff(payload: HandoffRequest,
+                              owner: str = Depends(require_owner)):
+    """Produce a non-executing handoff report, never invoke a runner."""
+    try:
+        return build_handoff(payload)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
 class VerifiedRepositoryGenerationRequest(BaseModel):
     framework: Framework
     repository: RepositoryRequest
