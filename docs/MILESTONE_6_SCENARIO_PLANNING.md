@@ -17,3 +17,7 @@ Bind planning to owner-scoped persisted approvals, collect reviewer-verified inp
 ## Framework code preview
 
 `POST /api/orchestration/scenarios/code/preview` accepts a complete set of caller-reviewed scenario specifications and a framework (`playwright`, `cypress`, or `selenium`). It returns inert, skipped test templates with reviewer notes encoded as string data. No runnable selectors, assertions, test execution, or repository writes are performed. This preview does not authenticate the named reviewer or persist scenario approvals; production use must bind the scenario plan and decisions to an owner-scoped run.
+
+## Run-bound code preview
+
+`POST /api/orchestration/runs/{run_id}/scenarios/code/preview` accepts framework and reviewer-supplied specifications but **not** an arbitrary client plan. It reconstructs the candidate plan from owner-scoped stored requirement decisions and rejects mismatched or incomplete specifications. Reviewer identity and scenario approvals are still caller-asserted and not persisted; templates remain skipped. This is not an execution endpoint.
