@@ -36,4 +36,4 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install -r backend/requirements.txt
-      - run: python -m unittest backend.test_app backend.test_orchestration backend.test_orchestration_postgres backend.test_prd_analysis backend.test_github_analysis backend.test_code_traceability
+      - run: python -m unittest backend.test_app backend.test_orchestration backend.test_orchestration_postgres backend.test_prd_analysis backend.test_github_analysis backend.test_code_traceability backend.test_test_generation backend.test_generation_service

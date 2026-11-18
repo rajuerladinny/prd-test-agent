@@ -27,6 +27,44 @@ def require_owner(authorization: str | None = Header(default=None)) -> str:
     return "trusted-team"
 
 
+from .test_generation import TestGenerationRequest, TestGenerationReport, Framework, generate_tests
+
+
+@router.post("/tests/generate", response_model=TestGenerationReport)
+def generate_test_scaffolds(payload: TestGenerationRequest, owner: str = Depends(require_owner)):
+    """Generate skipped test templates only after explicit requirement review."""
+    try:
+        return generate_tests(payload)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+
+class VerifiedRepositoryGenerationRequest(BaseModel):
+    framework: Framework
+    repository: RepositoryRequest
+
+
+@router.post("/runs/{run_id}/tests/generate-from-repository", response_model=TestGenerationReport)
+async def generate_tests_from_verified_repository(run_id: UUID,
+        payload: VerifiedRepositoryGenerationRequest, owner: str = Depends(require_owner)):
+    """Server-fetch public GitHub sources at an immutable revision before generation."""
+    from .generation_service import generate_with_verified_repository
+    return await generate_with_verified_repository(run_id, owner, payload.framework, payload.repository)
+
+
+class RunTestGenerationRequest(BaseModel):
+    framework: Framework
+
+
+@router.post("/runs/{run_id}/tests/generate", response_model=TestGenerationReport)
+def generate_tests_for_run(run_id: UUID, payload: RunTestGenerationRequest,
+                           owner: str = Depends(require_owner)):
+    """Use server-side checkpoint and persisted decisions, never client approvals."""
+    from .generation_service import generate_for_run
+    return generate_for_run(run_id, owner, payload.framework)
+
+
 class CodeTraceabilityRequest(BaseModel):
     analysis: AnalysisReport
     snapshot: RepositorySnapshot
