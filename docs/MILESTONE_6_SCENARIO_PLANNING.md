@@ -13,3 +13,7 @@ Bind planning to owner-scoped persisted approvals, collect reviewer-verified inp
 ## Persisted-run planning and reviewed specifications
 
 `POST /api/orchestration/runs/{run_id}/scenarios/plan` uses the owner-scoped checkpoint and stored decisions, locked against concurrent review writes. `POST /api/orchestration/scenarios/specifications/validate` checks explicit reviewer-supplied preconditions, inputs, expected outcomes, routes and selector notes against candidate identities. The specification validator is preview-only: its reviewer names and approvals are not independently authenticated or persisted. No executable test code is produced yet.
+
+## Framework code preview
+
+`POST /api/orchestration/scenarios/code/preview` accepts a complete set of caller-reviewed scenario specifications and a framework (`playwright`, `cypress`, or `selenium`). It returns inert, skipped test templates with reviewer notes encoded as string data. No runnable selectors, assertions, test execution, or repository writes are performed. This preview does not authenticate the named reviewer or persist scenario approvals; production use must bind the scenario plan and decisions to an owner-scoped run.
