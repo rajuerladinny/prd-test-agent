@@ -1,0 +1,14 @@
+<!doctype html><html lang="en"><title>Order details</title><h1>Order details</h1><p data-testid="status"></p><button data-testid="cancel">Cancel</button>
+<script>
+const query = new URLSearchParams(location.search);
+const state = query.get('state') === 'shipped' ? 'Dispatched' : sessionStorage.getItem('status') || 'Pending';
+const statusLabel = document.querySelector('p');
+const cancel = document.querySelector('button');
+statusLabel.textContent = state;
+cancel.hidden = state !== 'Pending';
+cancel.onclick = () => {
+  statusLabel.textContent = 'Cancelled';
+  cancel.hidden = true;
+  sessionStorage.setItem('status','Cancelled');
+};
+</script>
