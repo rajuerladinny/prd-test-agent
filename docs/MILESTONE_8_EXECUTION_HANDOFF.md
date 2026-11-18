@@ -25,3 +25,7 @@ Use `POST /api/orchestration/runs/{run_id}/execution/handoff/inspect` and `POST 
 ## GitHub Actions provenance matching (untrusted)
 
 `POST /api/orchestration/execution/evidence/provenance/match` compares repository, workflow run ID, revision SHA, completed status, conclusion, event and artifact ID uniqueness between a caller-supplied receipt and candidate report. This **does not fetch GitHub** or authenticate the receipt. `metadata_matches=true` is not proof of execution; `provenance_verified=false` and verified coverage stays zero. Independent GitHub API retrieval, artifact integrity and revision checks are required before verified result ingestion.
+
+## Independent GitHub run metadata fetch
+
+`POST /api/orchestration/execution/evidence/github-run/inspect` uses a server-side `GITHUB_ACTIONS_READ_TOKEN` to query the fixed `api.github.com` workflow-run endpoint without redirects or environment proxies. It checks repository identity, immutable revision, run ID, and completed outcome against GitHub's response. This verifies only fetched run metadata, **not** test artifact contents or scenario results. Configure the token with least-privilege Actions read permission and keep it out of client requests. Future work must bind a specific allowed workflow, fetch and validate artifact content and evidence before reporting verified test results.
