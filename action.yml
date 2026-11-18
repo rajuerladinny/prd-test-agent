@@ -1,0 +1,69 @@
+name: PRD feature verification
+description: Run a reviewed feature plan against a preview and publish requirement-level evidence.
+inputs:
+  prd:
+    description: Markdown PRD path in the checked-out application
+    required: true
+  plan:
+    description: Reviewed JSON plan path in the checked-out application
+    required: true
+  preview-url:
+    description: URL serving the feature revision under test
+    required: true
+  artifact-name:
+    description: Unique evidence name for this workflow run
+    default: prd-feature-evidence
+outputs:
+  framework:
+    description: Framework selected in the reviewed plan
+    value: ${{ steps.prepare.outputs.framework }}
+  artifact-url:
+    description: Evidence download page
+    value: ${{ steps.evidence.outputs.artifact-url }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: '24'
+    - id: prepare
+      name: Load reviewed plan
+      shell: bash
+      env:
+        INPUT_PRD: ${{ inputs.prd }}
+        INPUT_PLAN: ${{ inputs.plan }}
+        INPUT_PREVIEW: ${{ inputs.preview-url }}
+      run: node "$GITHUB_ACTION_PATH/scripts/prepare-pilot.mjs"
+    - name: Install test runner
+      shell: bash
+      working-directory: ${{ steps.prepare.outputs.directory }}
+      run: npm install --ignore-scripts
+    - name: Install Playwright Chromium
+      if: steps.prepare.outputs.framework == 'playwright'
+      shell: bash
+      working-directory: ${{ steps.prepare.outputs.directory }}
+      run: npx playwright install --with-deps chromium
+    - name: Install Cypress
+      if: steps.prepare.outputs.framework == 'cypress'
+      shell: bash
+      working-directory: ${{ steps.prepare.outputs.directory }}
+      run: npx cypress install
+    - name: Run approved feature scenarios
+      shell: bash
+      working-directory: ${{ steps.prepare.outputs.directory }}
+      env:
+        TARGET_URL: ${{ inputs.preview-url }}
+        TEST_FRAMEWORK: ${{ steps.prepare.outputs.framework }}
+      run: npm test -- feature.md plan.json
+    - name: Publish requirement status
+      if: always() && steps.prepare.outcome == 'success'
+      shell: bash
+      working-directory: ${{ steps.prepare.outputs.directory }}
+      run: node scripts/pilot-summary.mjs
+    - id: evidence
+      if: always() && steps.prepare.outcome == 'success'
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: ${{ steps.prepare.outputs.directory }}/results/
+        if-no-files-found: warn
