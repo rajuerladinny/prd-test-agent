@@ -1,22 +1,31 @@
 # Milestone 2 implementation status
 
-This branch contains the **first increment** of the orchestration foundation.
+**Increment 2:** PostgreSQL run records, atomic approval transitions, and opt-in single-team bearer authentication have been added to the draft PR.
 
 Implemented:
-- LangGraph PRD-analysis workflow reusing the existing acceptance-criteria parser.
-- Pydantic input/output contracts, run IDs, explicit approval transitions.
-- Feature-flagged FastAPI run endpoints.
-- Unit tests for graph parsing, disabled flag and approval transitions.
+- LangGraph deterministic PRD parsing and Pydantic run contracts.
+- PostgreSQL-backed run records and restart-safe retrieval after deployment restarts.
+- Atomic approval transition (prevents double approval).
+- Feature-flagged FastAPI endpoints, disabled by default.
+- Interim single-team bearer authentication and owner-scoped SQL queries.
+- Mock-based unit tests for authentication, persistence delegation and transitions.
 
-**Not yet implemented / not production ready:**
-- PostgreSQL checkpointing and restart/resume (currently an in-process store).
-- Authentication and tenant ownership checks on run endpoints.
-- Durable idempotency, asynchronous worker queue, retries, and agent-to-agent routing.
-- Integration tests with a real database and deployed runtime.
+Still pending for a completed production milestone:
+- LangGraph-native checkpoint saver and resumable multi-node workflows.
+- Per-user OIDC/JWT authentication and multi-tenant authorization.
+- Request idempotency, worker queue, retries, and integration tests with live PostgreSQL.
+- Automated test execution/CI confirmation.
 
-Do not enable `ENABLE_ORCHESTRATION=true` on a public server. This is an experimental foundation, and the feature flag defaults to off.
+## Local configuration (trusted development only)
 
-To verify locally, install `backend/requirements.txt`, then run
-`python -m unittest backend.test_orchestration backend.test_app`.
+Install requirements, apply `backend/orchestration/migrations/001_runs.sql` to a dedicated PostgreSQL database, and configure:
 
-Next increment: PostgreSQL-backed checkpoints and authenticated run ownership, followed by retry/resume tests.
+```bash
+export ENABLE_ORCHESTRATION=true
+export ORCHESTRATION_DATABASE_URL='postgresql://...'
+export ORCHESTRATION_API_TOKEN='replace-with-long-random-secret'
+```
+
+Call `POST /api/orchestration/runs` with an `Authorization: Bearer ...` header and a JSON payload containing `prd` and `framework`. Fetch via `GET /api/orchestration/runs/{id}` and decide via `POST /api/orchestration/runs/{id}/approval`.
+
+The existing `/draft` endpoint is unchanged. **Do not expose this experimental API to the public Internet.** The static bearer token is for a single trusted team only.
