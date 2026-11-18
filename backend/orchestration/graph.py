@@ -1,6 +1,10 @@
-"""Deterministic PRD-analysis graph; no generated code is executed."""
+"""Deterministic PRD-analysis graph with bounded retry for transient failures.
+
+Invalid PRDs are terminal validation failures; they are never retried.
+"""
 from typing import TypedDict
 from langgraph.graph import StateGraph, START, END
+from langgraph.types import RetryPolicy
 from backend.drafting import criteria
 
 
@@ -21,7 +25,8 @@ def analyze(state: GraphState) -> GraphState:
 
 def build_graph(checkpointer=None):
     builder = StateGraph(GraphState)
-    builder.add_node("analyze_prd", analyze)
+    builder.add_node("analyze_prd", analyze,
+                     retry_policy=RetryPolicy(max_attempts=3, initial_interval=0.5, backoff_factor=2.0))
     builder.add_edge(START, "analyze_prd")
     builder.add_edge("analyze_prd", END)
     return builder.compile(checkpointer=checkpointer)
