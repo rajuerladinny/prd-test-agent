@@ -46,6 +46,30 @@ class TestGenerationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             generate_tests(TestGenerationRequest(review=review, framework="selenium"))
 
+    def test_candidate_evidence_is_attached_without_claiming_execution(self):
+        from backend.orchestration.code_traceability import map_requirements_to_code
+        from backend.orchestration.github_analysis import RepositorySnapshot, SourceFile
+        snapshot = RepositorySnapshot(repository="example/project", revision="a" * 40,
+            files=[SourceFile(path="src/login.ts", revision="a" * 40,
+                              content="function login() { validatePassword(password); }")],
+            missing_paths=[])
+        evidence = map_requirements_to_code(self.analysis, snapshot)
+        result = generate_tests(TestGenerationRequest(review=self.approved,
+                             framework="playwright", code_evidence=evidence))
+        self.assertIn("src/login.ts", result.generated[0].evidence_paths)
+        self.assertFalse(result.generated[0].executable)
+        self.assertTrue(result.generated[0].review_required)
+
+    def test_mismatched_evidence_is_rejected(self):
+        from backend.orchestration.code_traceability import map_requirements_to_code
+        from backend.orchestration.github_analysis import RepositorySnapshot
+        evidence = map_requirements_to_code(self.analysis, RepositorySnapshot(
+            repository="example/project", revision="a" * 40, files=[], missing_paths=[]))
+        evidence.mappings[0].requirement = "Altered requirement"
+        with self.assertRaisesRegex(ValueError, "mismatch"):
+            generate_tests(TestGenerationRequest(review=self.approved,
+                           framework="cypress", code_evidence=evidence))
+
 
 if __name__ == "__main__":
     unittest.main()
