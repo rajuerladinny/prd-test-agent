@@ -3,7 +3,7 @@ import hmac
 import os
 from uuid import UUID
 from fastapi import APIRouter, Depends, Header, HTTPException
-from .service import decide, get_run, start_run
+from .service import decide, get_run, get_checkpoint, start_run
 from .state import Approval, RunView, StartRun
 
 router = APIRouter(prefix="/api/orchestration", tags=["orchestration"])
@@ -33,6 +33,11 @@ def create_run(
 @router.get("/runs/{run_id}", response_model=RunView)
 def read_run(run_id: UUID, owner: str = Depends(require_owner)):
     return get_run(run_id, owner)
+
+
+@router.get("/runs/{run_id}/checkpoint")
+def checkpoint(run_id: UUID, owner: str = Depends(require_owner)):
+    return get_checkpoint(run_id, owner)
 
 
 @router.post("/runs/{run_id}/approval", response_model=RunView)
