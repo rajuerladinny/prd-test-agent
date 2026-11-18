@@ -40,6 +40,19 @@ def generate_test_scaffolds(payload: TestGenerationRequest, owner: str = Depends
 
 
 
+class VerifiedRepositoryGenerationRequest(BaseModel):
+    framework: Framework
+    repository: RepositoryRequest
+
+
+@router.post("/runs/{run_id}/tests/generate-from-repository", response_model=TestGenerationReport)
+async def generate_tests_from_verified_repository(run_id: UUID,
+        payload: VerifiedRepositoryGenerationRequest, owner: str = Depends(require_owner)):
+    """Server-fetch public GitHub sources at an immutable revision before generation."""
+    from .generation_service import generate_with_verified_repository
+    return await generate_with_verified_repository(run_id, owner, payload.framework, payload.repository)
+
+
 class RunTestGenerationRequest(BaseModel):
     framework: Framework
 
