@@ -54,5 +54,29 @@ class CoverageReviewTests(unittest.TestCase):
             review_coverage(CoverageReviewRequest(plan=self.plan, code=code))
 
 
+    def test_scenario_linked_scaffolds_are_not_verified_coverage(self):
+        from backend.orchestration.test_generation import GeneratedTest
+        code = ReviewedCodeReport(framework="playwright", generated=[
+            GeneratedTest(requirement_id=item.requirement_id,
+                          scenario_id=item.scenario_id, framework="playwright",
+                          filename=f"tests/{item.scenario_id}.spec.ts",
+                          content="test.skip('review', () => {});")
+            for item in self.plan.scenarios], warnings=[])
+        result = review_coverage(CoverageReviewRequest(plan=self.plan, code=code))
+        self.assertEqual(result.scaffolded_scenarios, 3)
+        self.assertEqual(result.verified_coverage_pct, 0)
+        self.assertFalse(result.ready_for_execution)
+
+    def test_duplicate_scenario_scaffold_rejected(self):
+        from backend.orchestration.test_generation import GeneratedTest
+        item = self.plan.scenarios[0]
+        generated = GeneratedTest(requirement_id=item.requirement_id,
+                                  scenario_id=item.scenario_id, framework="playwright",
+                                  filename="tests/a.spec.ts", content="test.skip('a', () => {});")
+        code = ReviewedCodeReport(framework="playwright",
+                                  generated=[generated, generated], warnings=[])
+        with self.assertRaisesRegex(ValueError, "Duplicate"):
+            review_coverage(CoverageReviewRequest(plan=self.plan, code=code))
+
 if __name__ == "__main__":
     unittest.main()
