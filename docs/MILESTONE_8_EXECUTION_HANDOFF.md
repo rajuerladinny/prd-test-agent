@@ -17,3 +17,7 @@ Next: bind handoff to owner-scoped persisted run and independently authenticated
 ## Preferred run-bound reporting endpoints
 
 Use `POST /api/orchestration/runs/{run_id}/execution/handoff/inspect` and `POST /api/orchestration/runs/{run_id}/execution/handoff/report/preview` for owner-scoped previews. Both reconstruct the plan from persisted requirement approvals and regenerate skipped code on the server. The earlier non-run endpoints accept caller-provided preview metadata and must not be treated as trusted attestations. No endpoint in this milestone grants execution authorization or verifies pass/fail.
+
+## Candidate evidence validation
+
+`POST /api/orchestration/execution/evidence/candidates/validate` validates the structure of *untrusted* candidate results, checks scenario and requirement identity, rejects duplicates and framework mismatches, and requires a 40-character revision SHA and numeric workflow run ID. Neither identifier is independently verified yet. Candidate pass/fail counts are **not** observed or certified results; `provenance_verified` remains false and verified coverage remains zero. A future ingestion endpoint must independently fetch and verify CI run provenance and artifacts before promoting evidence.
