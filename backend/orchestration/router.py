@@ -40,6 +40,18 @@ def generate_test_scaffolds(payload: TestGenerationRequest, owner: str = Depends
 
 
 
+from .scenario_planning import ScenarioPlanRequest, ScenarioPlan, plan_scenarios
+
+
+@router.post("/scenarios/plan", response_model=ScenarioPlan)
+def preview_scenario_plan(payload: ScenarioPlanRequest, owner: str = Depends(require_owner)):
+    """Preview review-required scenario candidates without execution or writes."""
+    try:
+        return plan_scenarios(payload)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
 class VerifiedRepositoryGenerationRequest(BaseModel):
     framework: Framework
     repository: RepositoryRequest
