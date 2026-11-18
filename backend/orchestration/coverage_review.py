@@ -54,15 +54,20 @@ def review_coverage(request: CoverageReviewRequest) -> CoverageReviewReport:
     if request.code is not None:
         if request.code.executable_tests:
             raise ValueError("Cannot attest executable tests from a preview")
-        # Existing GeneratedTest records have requirement IDs, but no scenario IDs.
-        # A file or lexical match is not proof of scenario traceability.
+        filenames: set[str] = set()
         for test in request.code.generated:
             if test.requirement_id not in requirements:
                 raise ValueError("Generated code references unknown requirement")
-            if test.framework != request.code.framework or test.executable:
+            if test.framework != request.code.framework or test.executable or not test.review_required:
                 raise ValueError("Invalid generated code preview")
-        if request.code.generated:
-            raise ValueError("Generated code preview lacks scenario IDs for trustworthy traceability")
+            if not test.scenario_id or test.scenario_id not in candidates:
+                raise ValueError("Generated code lacks a known scenario ID")
+            if candidates[test.scenario_id].requirement_id != test.requirement_id:
+                raise ValueError("Generated code scenario and requirement mismatch")
+            if test.scenario_id in scaffolded or test.filename in filenames:
+                raise ValueError("Duplicate generated scenario or filename")
+            filenames.add(test.filename)
+            scaffolded.add(test.scenario_id)
     rows = []
     for requirement_id, scenarios in requirements.items():
         ids = [item.scenario_id for item in scenarios]
@@ -73,13 +78,16 @@ def review_coverage(request: CoverageReviewRequest) -> CoverageReviewReport:
                 gaps.append(f"{scenario.scenario_id}: missing approved scenario specification")
             if scenario.kind != "positive":
                 gaps.append(f"{scenario.scenario_id}: reviewer must confirm explicit {scenario.kind} acceptance criteria")
-        status: CoverageStatus = "reviewed" if reviewed == len(ids) else "planned"
+        scaffold_count = len(set(ids) & scaffolded)
+        status: CoverageStatus = "scaffolded" if scaffold_count == len(ids) and reviewed == len(ids) else ("reviewed" if reviewed == len(ids) else "planned")
         if not ids:
             status = "missing"
+        if request.code is not None:
+            gaps.extend(f"{sid}: no linked scaffold" for sid in ids if sid not in scaffolded)
         rows.append(CoverageRow(
             requirement_id=requirement_id, source_line=scenarios[0].source_line,
             scenario_ids=ids, status=status, reviewed_scenarios=reviewed,
-            scaffolded_scenarios=0, gaps=gaps))
+            scaffolded_scenarios=scaffold_count, gaps=gaps))
     return CoverageReviewReport(
         requirements=rows, total_requirements=len(rows),
         reviewed_scenarios=len(approved), scaffolded_scenarios=len(scaffolded),
