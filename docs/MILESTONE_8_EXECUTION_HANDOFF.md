@@ -29,3 +29,7 @@ Use `POST /api/orchestration/runs/{run_id}/execution/handoff/inspect` and `POST 
 ## Independent GitHub run metadata fetch
 
 `POST /api/orchestration/execution/evidence/github-run/inspect` uses a server-side `GITHUB_ACTIONS_READ_TOKEN` to query the fixed `api.github.com` workflow-run endpoint without redirects or environment proxies. It checks repository identity, immutable revision, run ID, and completed outcome against GitHub's response. This verifies only fetched run metadata, **not** test artifact contents or scenario results. Configure the token with least-privilege Actions read permission and keep it out of client requests. Future work must bind a specific allowed workflow, fetch and validate artifact content and evidence before reporting verified test results.
+
+## GitHub artifact listing
+
+`POST /api/orchestration/execution/evidence/github-run/artifacts/inspect` first verifies the workflow metadata through GitHub, then lists up to 100 artifacts for that run, rejecting mismatched run IDs, expired artifacts, duplicate IDs and oversized listings. This does **not** download, inspect or authenticate artifact contents; observed pass/fail results and verified coverage remain unavailable. The GitHub repo-name validator rejects dot segments before constructing a URL.
