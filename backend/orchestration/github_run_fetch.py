@@ -26,7 +26,8 @@ class VerifiedRunMetadata(BaseModel):
 
 async def fetch_github_run_metadata(repository: str, workflow_run_id: int,
                                     expected_sha: str, token: str) -> VerifiedRunMetadata:
-    if (not _REPO.fullmatch(repository) or any(part in (".", "..") for part in repository.split("/"))\n            or not _SHA.fullmatch(expected_sha)):
+    if (not _REPO.fullmatch(repository) or any(part in (".", "..") for part in repository.split("/"))
+            or not _SHA.fullmatch(expected_sha)):
         raise ValueError("Invalid repository or immutable revision SHA")
     if workflow_run_id <= 0:
         raise ValueError("Invalid workflow run ID")
