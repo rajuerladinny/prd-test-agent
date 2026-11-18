@@ -39,6 +39,19 @@ def generate_test_scaffolds(payload: TestGenerationRequest, owner: str = Depends
         raise HTTPException(422, str(exc)) from exc
 
 
+
+@router.post("/runs/{run_id}/tests/generate", response_model=TestGenerationReport)
+def generate_tests_for_run(run_id: UUID, payload: "RunTestGenerationRequest",
+                           owner: str = Depends(require_owner)):
+    """Use server-side checkpoint and persisted decisions, never client approvals."""
+    from .generation_service import generate_for_run
+    return generate_for_run(run_id, owner, payload.framework)
+
+
+class RunTestGenerationRequest(BaseModel):
+    framework: str = Field(pattern=r"^(playwright|cypress|selenium)$")
+
+
 class CodeTraceabilityRequest(BaseModel):
     analysis: AnalysisReport
     snapshot: RepositorySnapshot
