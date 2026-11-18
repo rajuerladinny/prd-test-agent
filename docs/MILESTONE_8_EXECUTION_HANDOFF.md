@@ -21,3 +21,7 @@ Use `POST /api/orchestration/runs/{run_id}/execution/handoff/inspect` and `POST 
 ## Candidate evidence validation
 
 `POST /api/orchestration/execution/evidence/candidates/validate` validates the structure of *untrusted* candidate results, checks scenario and requirement identity, rejects duplicates and framework mismatches, and requires a 40-character revision SHA and numeric workflow run ID. Neither identifier is independently verified yet. Candidate pass/fail counts are **not** observed or certified results; `provenance_verified` remains false and verified coverage remains zero. A future ingestion endpoint must independently fetch and verify CI run provenance and artifacts before promoting evidence.
+
+## GitHub Actions provenance matching (untrusted)
+
+`POST /api/orchestration/execution/evidence/provenance/match` compares repository, workflow run ID, revision SHA, completed status, conclusion, event and artifact ID uniqueness between a caller-supplied receipt and candidate report. This **does not fetch GitHub** or authenticate the receipt. `metadata_matches=true` is not proof of execution; `provenance_verified=false` and verified coverage stays zero. Independent GitHub API retrieval, artifact integrity and revision checks are required before verified result ingestion.
