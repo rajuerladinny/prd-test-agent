@@ -71,7 +71,7 @@ def render_reviewed_code(request: ReviewedCodeRequest) -> ReviewedCodeReport:
                 "    # TODO: add reviewed driver setup, locators and assertions.\n"
                 "    assert reviewed_spec\n")
         generated.append(GeneratedTest(
-            requirement_id=scenario.requirement_id,
+            requirement_id=scenario.requirement_id, scenario_id=scenario.scenario_id,
             framework=request.framework, filename=filename, content=code,
             executable=False, review_required=True,
             evidence_paths=scenario.evidence_paths))
