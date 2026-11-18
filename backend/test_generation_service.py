@@ -1,12 +1,10 @@
-"""Persisted approval generation tests with mocked owner-scoped storage."""
+"""Generation tests: owner-scoped row lock and persisted decisions."""
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 from uuid import uuid4
 from fastapi import HTTPException
 from backend.orchestration.generation_service import generate_for_run
 from backend.orchestration.prd_analysis import analyze_prd
-from backend.orchestration.review import ReviewReport, TraceabilityRow
-from backend.orchestration.state import RunStatus
 
 
 class GenerationServiceTests(unittest.TestCase):
@@ -14,43 +12,57 @@ class GenerationServiceTests(unittest.TestCase):
         self.run_id = uuid4()
         self.analysis = analyze_prd("## Acceptance criteria\n- Login requires password")
         self.checkpoint = {"analysis": self.analysis.model_dump()}
-        self.run = type("Run", (), {"status": RunStatus.AWAITING_APPROVAL})()
-        self.review = ReviewReport(rows=[
-            TraceabilityRow(requirement_id="REQ-001", source_line=2,
-                            requirement="Login requires password", review_status="approved")],
-            ready_for_generation=True, approved_count=1, pending_count=0)
 
-    @patch("backend.orchestration.generation_service.read_review")
+    def mock_db(self, status="awaiting_approval", decisions=None):
+        if decisions is None:
+            decisions = [{"requirement_id": "REQ-001", "decision": "approved", "reason": None}]
+        cursor = MagicMock()
+        cursor.fetchone.return_value = {"status": status}
+        cursor.fetchall.return_value = decisions
+        db = MagicMock()
+        db.__enter__.return_value.cursor.return_value.__enter__.return_value = cursor
+        return db, cursor
+
+    @patch("backend.orchestration.generation_service.storage.connection")
     @patch("backend.orchestration.generation_service.get_checkpoint")
-    @patch("backend.orchestration.generation_service.get_run")
-    def test_persisted_review_is_required(self, get_run, get_checkpoint, read_review):
-        get_run.return_value = self.run
-        get_checkpoint.return_value = self.checkpoint
-        read_review.return_value = self.review
+    def test_persisted_review_is_required(self, checkpoint, connection):
+        checkpoint.return_value = self.checkpoint
+        db, cursor = self.mock_db()
+        connection.return_value = db
         result = generate_for_run(self.run_id, "owner-a", "playwright")
         self.assertEqual(len(result.generated), 1)
-        get_run.assert_called_once_with(self.run_id, "owner-a")
-        get_checkpoint.assert_called_once_with(self.run_id, "owner-a")
-        read_review.assert_called_once_with(self.run_id, "owner-a")
+        checkpoint.assert_called_once_with(self.run_id, "owner-a")
+        self.assertIn("FOR UPDATE", cursor.execute.call_args_list[0].args[0])
+        self.assertEqual(cursor.execute.call_args_list[0].args[1], (self.run_id, "owner-a"))
 
-    @patch("backend.orchestration.generation_service.read_review")
+    @patch("backend.orchestration.generation_service.storage.connection")
     @patch("backend.orchestration.generation_service.get_checkpoint")
-    @patch("backend.orchestration.generation_service.get_run")
-    def test_pending_review_is_blocked(self, get_run, get_checkpoint, read_review):
-        get_run.return_value = self.run
-        get_checkpoint.return_value = self.checkpoint
-        self.review.ready_for_generation = False
-        read_review.return_value = self.review
+    def test_pending_review_is_blocked(self, checkpoint, connection):
+        checkpoint.return_value = self.checkpoint
+        connection.return_value, _ = self.mock_db(decisions=[])
         with self.assertRaises(HTTPException) as raised:
             generate_for_run(self.run_id, "owner-a", "selenium")
         self.assertEqual(raised.exception.status_code, 409)
 
-    @patch("backend.orchestration.generation_service.get_run")
-    def test_ineligible_run_is_blocked(self, get_run):
-        get_run.return_value = type("Run", (), {"status": RunStatus.REJECTED})()
+    @patch("backend.orchestration.generation_service.storage.connection")
+    @patch("backend.orchestration.generation_service.get_checkpoint")
+    def test_ineligible_run_is_blocked(self, checkpoint, connection):
+        checkpoint.return_value = self.checkpoint
+        connection.return_value, _ = self.mock_db(status="rejected")
         with self.assertRaises(HTTPException) as raised:
             generate_for_run(self.run_id, "owner-a", "cypress")
         self.assertEqual(raised.exception.status_code, 409)
+
+    @patch("backend.orchestration.generation_service.storage.connection")
+    @patch("backend.orchestration.generation_service.get_checkpoint")
+    def test_missing_run_is_blocked(self, checkpoint, connection):
+        checkpoint.return_value = self.checkpoint
+        db, cursor = self.mock_db()
+        cursor.fetchone.return_value = None
+        connection.return_value = db
+        with self.assertRaises(HTTPException) as raised:
+            generate_for_run(self.run_id, "owner-a", "playwright")
+        self.assertEqual(raised.exception.status_code, 404)
 
 
 if __name__ == "__main__":
