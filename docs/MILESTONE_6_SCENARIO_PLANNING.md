@@ -9,3 +9,7 @@ This endpoint is a **preview**: the caller supplies the review and optional sour
 ## Next steps
 
 Bind planning to owner-scoped persisted approvals, collect reviewer-verified input and assertion specifications, and implement isolated execution only after explicit approval and security review.
+
+## Persisted-run planning and reviewed specifications
+
+`POST /api/orchestration/runs/{run_id}/scenarios/plan` uses the owner-scoped checkpoint and stored decisions, locked against concurrent review writes. `POST /api/orchestration/scenarios/specifications/validate` checks explicit reviewer-supplied preconditions, inputs, expected outcomes, routes and selector notes against candidate identities. The specification validator is preview-only: its reviewer names and approvals are not independently authenticated or persisted. No executable test code is produced yet.
