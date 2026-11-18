@@ -64,6 +64,26 @@ class GenerationServiceTests(unittest.TestCase):
             generate_for_run(self.run_id, "owner-a", "playwright")
         self.assertEqual(raised.exception.status_code, 404)
 
+    @patch("backend.orchestration.generation_service.generate_for_run")
+    @patch("backend.orchestration.generation_service.inspect_public_repository")
+    @patch("backend.orchestration.generation_service.get_checkpoint")
+    def test_server_fetches_pinned_source(self, checkpoint, inspect, generate):
+        import asyncio
+        from backend.orchestration.generation_service import generate_with_verified_repository
+        from backend.orchestration.github_analysis import RepositoryRequest, RepositorySnapshot, SourceFile
+        checkpoint.return_value = self.checkpoint
+        request = RepositoryRequest(repository="example/project", revision="a" * 40,
+                                    paths=["src/login.ts"])
+        inspect.return_value = RepositorySnapshot(
+            repository="example/project", revision="a" * 40,
+            files=[SourceFile(path="src/login.ts", revision="a" * 40,
+                              content="function login() { password; }")], missing_paths=[])
+        asyncio.run(generate_with_verified_repository(self.run_id, "owner-a", "playwright", request))
+        inspect.assert_awaited_once_with(request)
+        evidence = generate.call_args.args[3]
+        self.assertEqual(evidence.revision, "a" * 40)
+        self.assertEqual(evidence.mappings[0].requirement_id, "REQ-001")
+
 
 if __name__ == "__main__":
     unittest.main()
