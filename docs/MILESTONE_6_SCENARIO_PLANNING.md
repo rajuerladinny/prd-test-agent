@@ -1,0 +1,11 @@
+# Milestone 6 — scenario planning foundation
+
+The authenticated `POST /api/orchestration/scenarios/plan` endpoint produces **candidate** positive, negative, and edge-case scenarios for each explicitly approved, unambiguous PRD acceptance criterion. It can attach source-file paths from an optional Milestone 4 candidate traceability report, validating IDs, text, line numbers, and revisions.
+
+## Trust and execution boundary
+
+This endpoint is a **preview**: the caller supplies the review and optional source evidence. It is not persisted-run approval attestation. Scenario candidates intentionally have no invented test data, selectors, or assertions, are marked `review_required=true`, and `executable=false`. A negative or edge-case candidate does not imply the PRD defines that behavior. Execution, scenario approval persistence, and code generation are not implemented in this foundation.
+
+## Next steps
+
+Bind planning to owner-scoped persisted approvals, collect reviewer-verified input and assertion specifications, and implement isolated execution only after explicit approval and security review.
