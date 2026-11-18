@@ -58,3 +58,26 @@ The review UI uses React 19, strict TypeScript, and Vite. Run npm start to build
 FastAPI serves the React build, the drafting endpoint, and GET /health. Python owns the review API. The Playwright, Cypress and Selenium runners remain in Node for GitHub Actions. Use a Python virtual environment for the server. Run python -m unittest backend.test_app to verify the API independently.
 
 To build the deployable review service, run docker build -t prd-review . and docker run --rm -p 127.0.0.1:4173:4173 prd-review. Set REVIEW_ORIGIN to the exact browser origin when using a different address. Supply optional model credentials only to the runtime. This deployment is for a single trusted team behind access control. Tenant accounts and user-specific GitHub App authentication are pending.
+
+
+## Multi-agent orchestration roadmap
+
+The current application already supports PRD-based drafting, human review, Playwright/Cypress/Selenium execution and GitHub Actions integration. **Multi-agent orchestration is a planned extension, not an already-running feature.**
+
+### How the proposed end-to-end workflow works
+
+1. **User input:** Upload a PRD, authorize a GitHub repository at a pinned revision, and select Playwright, Cypress or Selenium.
+2. **PRD Analysis Agent:** Extract requirement IDs, expected behavior, test scenarios and missing details.
+3. **Code Analysis Agent:** Read authorized application code, existing tests, routes and selectors to ground generated tests.
+4. **Test Generation Agent:** Produce framework-specific tests using reusable adapters.
+5. **Coverage Review Agent:** Verify traceability and assertions; request bounded corrections for invalid scripts.
+6. **Human approval:** Pause before running generated tests.
+7. **Execution service:** Run approved tests in an isolated environment; capture pass/fail/blocked status, screenshots, traces and logs.
+8. **Reporting service:** Generate a requirement-to-test coverage report and downloadable evidence.
+9. **GitHub writeback:** After a **separate approval**, create a branch and draft pull request. Never auto-merge.
+
+The **orchestrator** acts like a project manager: it routes tasks, maintains state, handles errors and retries, and resumes paused workflows. We plan to implement it ourselves using **LangGraph in the Python/FastAPI backend**, with **Pydantic** contracts and **PostgreSQL** checkpoints. React + TypeScript remains the frontend. Test runners and reporting remain deterministic services rather than autonomous agents.
+
+For the detailed architecture diagram, security boundaries, failure handling and step-by-step milestones, read [Multi-Agent Orchestration Architecture](docs/MULTI_AGENT_ORCHESTRATION.md).
+
+**Implementation sequence:** repository audit and documentation → orchestration foundation → PRD analysis → GitHub code analysis → test generation → review and approvals → isolated execution → reporting and draft PRs → production hardening. Each milestone must pass checks and review before merge.
