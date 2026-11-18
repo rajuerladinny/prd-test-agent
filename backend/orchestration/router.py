@@ -158,6 +158,22 @@ def preview_execution_handoff(payload: HandoffRequest,
         raise HTTPException(422, str(exc)) from exc
 
 
+class RunHandoffRequest(BaseModel):
+    framework: Framework
+    specifications: list[ReviewedScenario]
+
+
+@router.post("/runs/{run_id}/execution/handoff/preview", response_model=HandoffReport)
+def preview_run_handoff(run_id: UUID, payload: RunHandoffRequest,
+                        owner: str = Depends(require_owner)):
+    """Build handoff from persisted run and server-generated skipped scaffolds."""
+    from .handoff_service import handoff_for_run
+    try:
+        return handoff_for_run(run_id, owner, payload.framework, payload.specifications)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
 class VerifiedRepositoryGenerationRequest(BaseModel):
     framework: Framework
     repository: RepositoryRequest
