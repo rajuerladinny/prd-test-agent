@@ -1,0 +1,64 @@
+"""Live transport regression fixture; never use this producer as a customer trust pin."""
+import asyncio
+import json
+import os
+import sys
+from pathlib import Path
+from uuid import UUID
+
+import httpx
+
+from backend.orchestration.verified_artifact import EvidenceSelection, Producer, evidence_prefix, verified_artifact
+
+RUN = UUID("32b825b4-49b7-43fe-bc6a-5542bc15f4e5")
+SCENARIOS = [{"scenario_id": "demo-cancel", "requirement_id": "AC-1"},
+             {"scenario_id": "demo-dispatch", "requirement_id": "AC-2"}]
+PREFIX = evidence_prefix(RUN, "playwright", SCENARIOS)
+
+
+def pack():
+    files = list(Path("results").glob("*/results.json"))
+    if len(files) != 1:
+        raise RuntimeError("Expected exactly one demo run")
+    rows = json.loads(files[0].read_bytes())
+    if [row["id"] for row in rows] != ["AC-1","AC-2"] or any(row["status"] != "Passed" for row in rows):
+        raise RuntimeError("Demo tests did not pass")
+    payload = {"results":[dict(spec, status=row["status"].lower()) for spec,row in zip(SCENARIOS,rows,strict=True)]}
+    Path("evidence-fixture").mkdir()
+    Path("evidence-fixture/results.json").write_text(json.dumps(payload))
+    with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+        print(f"name={PREFIX}-a{os.environ['GITHUB_RUN_ATTEMPT']}",file=output)
+
+
+async def verify():
+    repo, sha, token = (os.environ[k] for k in ["GITHUB_REPOSITORY","PRODUCER_SHA","GH_TOKEN"])
+    base = f"https://api.github.com/repos/{repo}/actions"
+    headers = {"Authorization":"Bearer "+token}
+    async with httpx.AsyncClient(timeout=10,trust_env=False) as client:
+        for _ in range(60):
+            reply = await client.get(base+"/runs",params={"head_sha":sha,"event":"push"},headers=headers)
+            reply.raise_for_status()
+            runs = [r for r in reply.json()["workflow_runs"] if r["path"] == ".github/workflows/evidence-fixture.yml" and r["head_branch"]==os.environ["PRODUCER_BRANCH"]]
+            if runs and runs[0]["status"]=="completed":
+                break
+            await asyncio.sleep(4)
+        else:
+            raise RuntimeError("Fixture producer did not complete")
+        run = runs[0]
+        if run["conclusion"] != "success":
+            raise RuntimeError("Fixture producer failed")
+        listing = await client.get(base+f"/runs/{run['id']}/artifacts", headers=headers)
+        listing.raise_for_status()
+        artifact, = listing.json()["artifacts"]
+        result = await verified_artifact(client,Producer(repository=repo,revision=sha,workflow_id=run["workflow_id"]),
+            token,RUN,EvidenceSelection(workflow_run_id=run["id"],artifact_id=artifact["id"],framework="playwright"),SCENARIOS)
+        if result.producer_reported_outcomes != dict(passed=2,failed=0,blocked=0,skipped=0) or result.generated_test_execution_verified:
+            raise RuntimeError("Unexpected fixture evidence")
+        print("Authenticated demo artifact", result.artifact_id, result.archive_digest, result.producer_reported_outcomes)
+
+
+if __name__ == "__main__":
+    if sys.argv[1] == "pack":
+        pack()
+    else:
+        asyncio.run(verify())

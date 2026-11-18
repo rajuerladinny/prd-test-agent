@@ -1,0 +1,10 @@
+# M8 authenticated artifact reports
+
+The execution evidence report is read-only. Set EVIDENCE_REPOSITORY (owner/name), EVIDENCE_WORKFLOW_ID (numeric ID), EVIDENCE_REVISION_SHA (full reviewed producer commit) and GITHUB_ACTIONS_READ_TOKEN on the server. The token needs Actions read access to the producer repository. Pin a workflow whose code and dependencies the operator trusts to measure the claimed results. Rotate the SHA explicitly when that producer changes. Credentials and signed archive URLs stay on the server.
+
+1. For an approved run, request GET /api/orchestration/runs/{run_id}/execution/evidence/contract?framework=playwright with the existing orchestration bearer credential. The response gives a name prefix and the expected scenario-to-requirement mapping.
+2. The trusted producer uploads a ZIP through GitHub Actions with exactly one root results.json. Name the artifact with that prefix followed by -a and the GitHub run attempt number. Use the strict results schema with a row per expected scenario and status passed, failed, blocked or skipped. The demo fixture exercises transport only.
+3. POST to /api/orchestration/runs/{run_id}/execution/evidence/report with JSON fields framework, workflow_run_id and artifact_id. The service reconstructs the owner-scoped plan, checks the completed push or workflow_dispatch against server pins, verifies GitHub's archive SHA-256, parses bounded ZIP bytes in memory and enforces complete scenario mapping. Changing the approved scenario plan changes the expected artifact name.
+4. Read producer_reported_outcomes alongside the repository, revision, attempt, artifact ID and digest. Successful ingestion authenticates the producer's reported counts. Candidate previews remain separate. Generated scenario execution, durable scenario-level authorization, and verified coverage remain pending. No endpoint here dispatches tests or merges PRs.
+
+The compressed archive limit is 2 MiB and the JSON limit is 1 MiB. Unsupported storage origins, redirects, unpinned producers, absent digests, partial mappings and expired artifacts fail closed. Errors omit credentials and signed storage URLs.

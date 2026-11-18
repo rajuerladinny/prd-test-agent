@@ -145,6 +145,164 @@ def review_run_coverage(run_id: UUID, payload: RunCoverageReviewRequest,
         raise HTTPException(422, str(exc)) from exc
 
 
+from .execution_handoff import HandoffRequest, HandoffReport, build_handoff
+
+
+@router.post("/execution/handoff/preview", response_model=HandoffReport)
+def preview_execution_handoff(payload: HandoffRequest,
+                              owner: str = Depends(require_owner)):
+    """Produce a non-executing handoff report, never invoke a runner."""
+    try:
+        return build_handoff(payload)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+class RunHandoffRequest(BaseModel):
+    framework: Framework
+    specifications: list[ReviewedScenario]
+
+
+@router.post("/runs/{run_id}/execution/handoff/preview", response_model=HandoffReport)
+def preview_run_handoff(run_id: UUID, payload: RunHandoffRequest,
+                        owner: str = Depends(require_owner)):
+    """Build handoff from persisted run and server-generated skipped scaffolds."""
+    from .handoff_service import handoff_for_run
+    try:
+        return handoff_for_run(run_id, owner, payload.framework, payload.specifications)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+from .runner_adapter import RunnerEngine, RunnerAdapterDecision, inspect_runner_handoff
+from .preview_reporting import PreviewSummary, summarize_handoff
+
+
+class RunnerHandoffInspectionRequest(BaseModel):
+    handoff: HandoffReport
+    engine: RunnerEngine
+
+
+@router.post("/execution/handoff/inspect", response_model=RunnerAdapterDecision)
+def inspect_handoff(payload: RunnerHandoffInspectionRequest,
+                    owner: str = Depends(require_owner)):
+    """Inspect handoff without dispatching a runner."""
+    try:
+        return inspect_runner_handoff(payload.handoff, payload.engine)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@router.post("/execution/handoff/report/preview", response_model=PreviewSummary)
+def preview_handoff_report(payload: HandoffReport,
+                           owner: str = Depends(require_owner)):
+    """Summarize unexecuted scaffold metadata only."""
+    try:
+        return summarize_handoff(payload)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@router.post("/runs/{run_id}/execution/handoff/inspect", response_model=RunnerAdapterDecision)
+def inspect_run_handoff(run_id: UUID, payload: RunHandoffRequest,
+                        owner: str = Depends(require_owner)):
+    """Rebuild run-scoped preview before inspecting runner compatibility."""
+    from .handoff_service import handoff_for_run
+    try:
+        handoff = handoff_for_run(run_id, owner, payload.framework, payload.specifications)
+        return inspect_runner_handoff(handoff, payload.framework)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@router.post("/runs/{run_id}/execution/handoff/report/preview", response_model=PreviewSummary)
+def preview_run_handoff_report(run_id: UUID, payload: RunHandoffRequest,
+                               owner: str = Depends(require_owner)):
+    """Report only server-derived, owner-scoped preview metadata."""
+    from .handoff_service import handoff_for_run
+    try:
+        handoff = handoff_for_run(run_id, owner, payload.framework, payload.specifications)
+        return summarize_handoff(handoff)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+from .evidence_validation import (CandidateEvidenceRequest, CandidateEvidenceReport,
+    validate_candidate_evidence)
+
+
+@router.post("/execution/evidence/candidates/validate", response_model=CandidateEvidenceReport)
+def validate_execution_evidence_candidates(payload: CandidateEvidenceRequest,
+                                           owner: str = Depends(require_owner)):
+    """Validate untrusted result metadata; never certify CI provenance."""
+    try:
+        return validate_candidate_evidence(payload)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+from .github_provenance import (ProvenanceMatchRequest, ProvenanceMatchReport,
+    match_provenance_metadata)
+
+
+@router.post("/execution/evidence/provenance/match", response_model=ProvenanceMatchReport)
+def match_candidate_provenance(payload: ProvenanceMatchRequest,
+                               owner: str = Depends(require_owner)):
+    """Compare caller-supplied metadata; does not independently verify GitHub."""
+    try:
+        return match_provenance_metadata(payload)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+from .github_run_fetch import VerifiedRunMetadata, fetch_github_run_metadata
+
+
+class FetchGitHubRunRequest(BaseModel):
+    repository: str = Field(min_length=3, max_length=200)
+    workflow_run_id: int = Field(gt=0)
+    expected_sha: str = Field(pattern=r"^[0-9a-f]{40}$")
+
+
+@router.post("/execution/evidence/github-run/inspect", response_model=VerifiedRunMetadata)
+async def inspect_github_run(payload: FetchGitHubRunRequest,
+                             owner: str = Depends(require_owner)):
+    """Server-fetch workflow metadata; never certify artifacts or test results."""
+    import httpx
+    token = os.getenv("GITHUB_ACTIONS_READ_TOKEN", "")
+    if not token:
+        raise HTTPException(503, "GitHub Actions read token is not configured")
+    try:
+        return await fetch_github_run_metadata(
+            payload.repository, payload.workflow_run_id, payload.expected_sha, token)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except httpx.HTTPStatusError as exc:
+        raise HTTPException(502, "GitHub workflow metadata request failed") from exc
+    except httpx.RequestError as exc:
+        raise HTTPException(502, "GitHub workflow metadata unavailable") from exc
+
+
+from .github_artifact_listing import ArtifactListing, list_github_run_artifacts
+
+
+@router.post("/execution/evidence/github-run/artifacts/inspect", response_model=ArtifactListing)
+async def inspect_github_run_artifacts(payload: FetchGitHubRunRequest,
+                                       owner: str = Depends(require_owner)):
+    """Fetch artifact listing; do not certify artifact contents or results."""
+    import httpx
+    token = os.getenv("GITHUB_ACTIONS_READ_TOKEN", "")
+    if not token:
+        raise HTTPException(503, "GitHub Actions read token is not configured")
+    try:
+        return await list_github_run_artifacts(
+            payload.repository, payload.workflow_run_id, payload.expected_sha, token)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except (httpx.HTTPStatusError, httpx.RequestError) as exc:
+        raise HTTPException(502, "GitHub artifact metadata unavailable") from exc
+
+
 class VerifiedRepositoryGenerationRequest(BaseModel):
     framework: Framework
     repository: RepositoryRequest
@@ -248,3 +406,36 @@ def checkpoint(run_id: UUID, owner: str = Depends(require_owner)):
 @router.post("/runs/{run_id}/approval", response_model=RunView)
 def approve_run(run_id: UUID, payload: Approval, owner: str = Depends(require_owner)):
     return decide(run_id, payload, owner)
+
+
+from .scenario_service import plan_for_run
+from .verified_artifact import EvidenceSelection, Producer, VerifiedArtifactReport, evidence_prefix, verified_artifact
+
+
+@router.get("/runs/{run_id}/execution/evidence/contract")
+def evidence_contract(run_id: UUID, framework: Framework, owner: str = Depends(require_owner)):
+    scenarios = [row.model_dump(mode="json") for row in plan_for_run(run_id, owner).scenarios]
+    return {"artifact_name_prefix": evidence_prefix(run_id, framework, scenarios),
+            "scenario_requirements": {s["scenario_id"]: s["requirement_id"] for s in scenarios}}
+
+
+@router.post("/runs/{run_id}/execution/evidence/report", response_model=VerifiedArtifactReport)
+async def report_from_artifact(run_id: UUID, payload: EvidenceSelection, owner: str = Depends(require_owner)):
+    import httpx
+    from pydantic import ValidationError
+    plan = plan_for_run(run_id, owner)
+    token = os.getenv("GITHUB_ACTIONS_READ_TOKEN")
+    if not token:
+        raise HTTPException(503, "GitHub Actions read token is not configured")
+    try:
+        producer = Producer.configured()
+    except ValidationError:
+        raise HTTPException(503, "Trusted evidence producer is not configured") from None
+    try:
+        async with httpx.AsyncClient(timeout=10, trust_env=False, follow_redirects=False) as client:
+            return await verified_artifact(client, producer, token, run_id, payload,
+                [row.model_dump(mode="json") for row in plan.scenarios])
+    except (httpx.HTTPError, TimeoutError):
+        raise HTTPException(502, "Unable to retrieve GitHub evidence") from None
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from None
