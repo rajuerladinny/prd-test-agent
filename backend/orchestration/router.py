@@ -59,6 +59,20 @@ def plan_run_scenarios(run_id: UUID, owner: str = Depends(require_owner)):
     return plan_for_run(run_id, owner)
 
 
+from .scenario_specifications import (SpecificationValidationRequest,
+    SpecificationValidationReport, validate_specifications)
+
+
+@router.post("/scenarios/specifications/validate", response_model=SpecificationValidationReport)
+def validate_scenario_specs(payload: SpecificationValidationRequest,
+                            owner: str = Depends(require_owner)):
+    """Validate human-authored scenario specs; does not persist reviewer approval."""
+    try:
+        return validate_specifications(payload)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
 class VerifiedRepositoryGenerationRequest(BaseModel):
     framework: Framework
     repository: RepositoryRequest
