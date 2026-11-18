@@ -6,9 +6,12 @@ from .prd_analysis import AnalysisReport
 from .review import ReviewRequest, RequirementDecision, review_requirements
 from .test_generation import Framework, TestGenerationRequest, TestGenerationReport, generate_tests
 from . import storage
+from .github_analysis import RepositoryRequest, inspect_public_repository
+from .code_traceability import map_requirements_to_code, CodeTraceabilityReport
 
 
-def generate_for_run(run_id: UUID, owner: str, framework: Framework) -> TestGenerationReport:
+def generate_for_run(run_id: UUID, owner: str, framework: Framework,
+                     evidence: CodeTraceabilityReport | None = None) -> TestGenerationReport:
     # Load the checkpoint through the existing owner authorization boundary.
     checkpoint = get_checkpoint(run_id, owner)
     if not checkpoint.get("analysis"):
@@ -38,6 +41,22 @@ def generate_for_run(run_id: UUID, owner: str, framework: Framework) -> TestGene
                 report = review_requirements(review)
                 if not report.ready_for_generation:
                     raise HTTPException(409, "Persisted requirement approvals are incomplete")
-                return generate_tests(TestGenerationRequest(review=review, framework=framework))
+                return generate_tests(TestGenerationRequest(
+                    review=review, framework=framework, code_evidence=evidence))
             except ValueError as exc:
                 raise HTTPException(409, str(exc)) from exc
+
+
+async def generate_with_verified_repository(run_id: UUID, owner: str, framework: Framework,
+                                            repository_request: RepositoryRequest) -> TestGenerationReport:
+    """Fetch pinned public GitHub files server-side; never trust client-supplied source evidence."""
+    checkpoint = get_checkpoint(run_id, owner)
+    if not checkpoint.get("analysis"):
+        raise HTTPException(409, "Run does not contain structured PRD analysis")
+    analysis = AnalysisReport.model_validate(checkpoint["analysis"])
+    try:
+        snapshot = await inspect_public_repository(repository_request)
+        evidence = map_requirements_to_code(analysis, snapshot)
+        return generate_for_run(run_id, owner, framework, evidence)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
