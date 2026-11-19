@@ -35,18 +35,21 @@ async def verify():
     base = f"https://api.github.com/repos/{repo}/actions"
     headers = {"Authorization":"Bearer "+token}
     async with httpx.AsyncClient(timeout=10,trust_env=False) as client:
-        for _ in range(60):
+        last_seen = "no matching producer workflow run"
+        for _ in range(180):
             reply = await client.get(base+"/runs",params={"head_sha":sha,"event":"push"},headers=headers)
             reply.raise_for_status()
             runs = [r for r in reply.json()["workflow_runs"] if r["path"] == ".github/workflows/evidence-fixture.yml" and r["head_branch"]==os.environ["PRODUCER_BRANCH"]]
+            if runs:
+                last_seen = "run {} status={} conclusion={}".format(runs[0]["id"], runs[0]["status"], runs[0].get("conclusion"))
             if runs and runs[0]["status"]=="completed":
                 break
             await asyncio.sleep(4)
         else:
-            raise RuntimeError("Fixture producer did not complete")
+            raise RuntimeError(f"Fixture producer did not complete: {last_seen}")
         run = runs[0]
         if run["conclusion"] != "success":
-            raise RuntimeError("Fixture producer failed")
+            raise RuntimeError(f"Fixture producer failed: {last_seen}")
         listing = await client.get(base+f"/runs/{run['id']}/artifacts", headers=headers)
         listing.raise_for_status()
         artifacts = listing.json()["artifacts"]
