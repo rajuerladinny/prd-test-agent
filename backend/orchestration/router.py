@@ -520,3 +520,12 @@ def export_approved_framework_batch(run_id: UUID, framework: str, revision: str,
     if framework not in ("cypress", "selenium"):
         raise HTTPException(422, "Unsupported approved execution framework")
     return read_framework_batch_for_runner(run_id, payload.scenario_ids, revision, framework)
+
+
+@router.put("/runs/{run_id}/{framework}/{scenario_id}/approval")
+def approve_framework_case(run_id: UUID, framework: str, scenario_id: str,
+                           payload: ApprovalInput, owner: str = Depends(require_owner)):
+    """Human-owned immutable approval for a specific Cypress or Selenium scenario."""
+    if framework not in ("cypress", "selenium"):
+        raise HTTPException(422, "Unsupported approved execution framework")
+    return approve_case(run_id, owner, scenario_id, payload, framework=framework)
