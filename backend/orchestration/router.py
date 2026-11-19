@@ -8,7 +8,7 @@ from .state import Approval, RunView, StartRun
 from .prd_analysis import AnalysisReport, analyze_prd
 from .review import ReviewRequest, ReviewReport, RequirementDecision, review_requirements
 from .review_service import read_review, save_review
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from .github_analysis import RepositoryRequest, RepositorySnapshot, inspect_public_repository
 from .code_traceability import CodeTraceabilityReport, map_requirements_to_code
 
