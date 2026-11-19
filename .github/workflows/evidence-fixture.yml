@@ -1,7 +1,6 @@
 name: Evidence contract fixture
 on:
   push:
-    paths: ['backend/orchestration/verified_artifact.py', 'backend/orchestration/result_artifact_parser.py', 'scripts/evidence_contract_fixture.py', 'scripts/approved*', 'backend/orchestration/approved_playwright.py', 'backend/orchestration/migrations/003_scenario_approvals.sql', '.github/workflows/evidence-*.yml']
 permissions:
   contents: read
 jobs:
