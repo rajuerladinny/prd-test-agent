@@ -441,7 +441,7 @@ async def report_from_artifact(run_id: UUID, payload: EvidenceSelection, owner: 
         raise HTTPException(422, str(exc)) from None
 
 
-from .approved_playwright import ApprovalInput, approve_case, read_case
+from .approved_playwright import ApprovalInput, approve_case, read_case, read_case_for_runner
 
 
 @router.put("/runs/{run_id}/playwright/{scenario_id}/approval")
@@ -466,7 +466,7 @@ def require_runner(authorization: str | None = Header(default=None)):
 @router.get("/runs/{run_id}/playwright/{scenario_id}/approved/{revision}")
 def export_playwright_case(run_id: UUID, scenario_id: str, revision: str,
                            owner: str = Depends(require_runner)):
-    return read_case(run_id, owner, scenario_id, revision)
+    return read_case_for_runner(run_id, scenario_id, revision)
 
 
 @router.post("/runs/{run_id}/playwright/{scenario_id}/approved/{revision}/report",
