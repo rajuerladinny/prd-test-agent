@@ -44,5 +44,11 @@ jobs:
               ("REQ-001-POSITIVE","passed"),("REQ-001-NEGATIVE","failed")
           ],rows
           assert all(r["requirement_id"]=="REQ-001" for r in rows)
-          print("Two browser scenarios independently verified")
+          from backend.orchestration.result_artifact_parser import parse_untrusted_results
+          parsed=parse_untrusted_results(open('approved-evidence/results.json','rb').read(), {
+              'REQ-001-POSITIVE':'REQ-001', 'REQ-001-NEGATIVE':'REQ-001'
+          })
+          assert parsed.parsed_cases == 2 and parsed.passed_candidates == 1 and parsed.failed_candidates == 1
+          assert not parsed.verified_results
+          print('Two browser scenarios independently verified and accepted by the evidence parser')
           PY
