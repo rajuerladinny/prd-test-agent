@@ -441,7 +441,7 @@ async def report_from_artifact(run_id: UUID, payload: EvidenceSelection, owner: 
         raise HTTPException(422, str(exc)) from None
 
 
-from .approved_playwright import ApprovalInput, approve_case, read_case, read_case_for_runner, read_batch_for_runner
+from .approved_playwright import ApprovalInput, approve_case, read_case, read_case_for_runner, read_batch_for_runner, read_framework_batch_for_runner
 
 
 @router.put("/runs/{run_id}/playwright/{scenario_id}/approval")
@@ -510,3 +510,13 @@ def export_approved_playwright_batch(run_id: UUID, revision: str,
                                    owner: str = Depends(require_runner)):
     """Export only a complete set of independently approved immutable contracts."""
     return read_batch_for_runner(run_id, payload.scenario_ids, revision)
+
+
+@router.post("/runs/{run_id}/{framework}/approved-batch/{revision}")
+def export_approved_framework_batch(run_id: UUID, framework: str, revision: str,
+                                    payload: ApprovedBatchSelection,
+                                    owner: str = Depends(require_runner)):
+    """Runner-only immutable batch retrieval; framework identity is never inferred."""
+    if framework not in ("cypress", "selenium"):
+        raise HTTPException(422, "Unsupported approved execution framework")
+    return read_framework_batch_for_runner(run_id, payload.scenario_ids, revision, framework)
