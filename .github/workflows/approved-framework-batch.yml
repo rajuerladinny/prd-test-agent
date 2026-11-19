@@ -1,0 +1,57 @@
+name: Approved Cypress and Selenium execution
+on:
+  workflow_dispatch:
+    inputs:
+      framework:
+        description: Approved browser framework
+        type: choice
+        options: [cypress, selenium]
+        required: true
+      run_id:
+        description: Approved orchestration run UUID
+        required: true
+      scenario_ids:
+        description: Comma-separated approved scenario identifiers (maximum 10)
+        required: true
+permissions:
+  contents: read
+jobs:
+  execute:
+    environment: approved-browser-execution
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci --ignore-scripts
+      - run: python -m pip install httpx==0.28.1 pydantic==2.12.5
+      - name: Fetch approved immutable batch
+        run: python -m scripts.fetch-approved-framework-batch
+        env:
+          APPROVAL_FRAMEWORK: ${{ inputs.framework }}
+          APPROVAL_API_ORIGIN: ${{ vars.APPROVAL_API_ORIGIN }}
+          RUNNER_READ_TOKEN: ${{ secrets.ORCHESTRATION_RUNNER_READ_TOKEN }}
+          APPROVAL_RUN: ${{ inputs.run_id }}
+          APPROVAL_SCENARIOS: ${{ inputs.scenario_ids }}
+      - name: Prepare Cypress binary
+        if: inputs.framework == 'cypress'
+        run: npx cypress install
+      - id: execute
+        name: Run reviewed browser scenarios
+        run: CHROMIUM_PATH="$(command -v google-chrome)" node scripts/approved-framework-batch.mjs approved-contract.json
+        env:
+          APPROVAL_FRAMEWORK: ${{ inputs.framework }}
+      - if: always() && steps.execute.outputs.name != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.execute.outputs.name }}
+          path: approved-evidence/results.json
+          if-no-files-found: error
+          retention-days: 3
