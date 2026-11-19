@@ -76,11 +76,13 @@ class ApprovalInput(BaseModel):
         return text
 
 
-def approve_case(run_id: UUID, owner: str, scenario_id: str, payload: ApprovalInput):
+def approve_case(run_id: UUID, owner: str, scenario_id: str, payload: ApprovalInput, framework: str = "playwright"):
+    if framework not in ("playwright", "cypress", "selenium"):
+        raise HTTPException(422, "Unsupported approved execution framework")
     # Only terminal approved runs are eligible; their requirement reviews can no longer change.
     run = storage.read_run(run_id, owner)
-    if run.status.value != "approved" or run.framework != "playwright":
-        raise HTTPException(409, "An approved Playwright run is required")
+    if run.status.value != "approved" or run.framework != framework:
+        raise HTTPException(409, "An approved run for the selected framework is required")
     if not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]*/[A-Za-z0-9_][A-Za-z0-9_.-]*", run.repository or ""):
         raise HTTPException(409, "The run must identify a GitHub repository as owner/name")
     plan = plan_for_run(run_id, owner)
@@ -89,7 +91,7 @@ def approve_case(run_id: UUID, owner: str, scenario_id: str, payload: ApprovalIn
         raise HTTPException(422, "Scenario is outside the approved requirement plan")
     snapshot = {**payload.model_dump(), "scenario_id": case.scenario_id, "requirement_id": case.requirement_id,
                 "requirement": case.requirement, "objective": case.objective, "repository": run.repository.lower(),
-                "run_id": str(run_id), "framework": "playwright"}
+                "run_id": str(run_id), "framework": framework}
     with storage.connection() as conn:
         conn.execute("""INSERT INTO orchestration_scenario_approvals
                      (run_id,scenario_id,revision,snapshot,approved_by) VALUES (%s,%s,%s,%s::jsonb,%s)
@@ -104,7 +106,7 @@ def approve_case(run_id: UUID, owner: str, scenario_id: str, payload: ApprovalIn
 
 
 def execution_contract(run_id, snapshot):
-    return {"scenario": snapshot, "artifact_prefix": evidence_prefix(run_id, "playwright", [snapshot])}
+    return {"scenario": snapshot, "artifact_prefix": evidence_prefix(run_id, snapshot["framework"], [snapshot])}
 
 
 def read_case(run_id: UUID, owner: str, scenario_id: str, revision: str):
