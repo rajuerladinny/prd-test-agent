@@ -2,6 +2,7 @@
 import json
 import re
 from uuid import UUID
+from typing import Annotated, Literal
 
 from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -25,6 +26,31 @@ class TextAssertion(BaseModel):
         return text
 
 
+TestId = Annotated[str, Field(pattern=r"^[a-zA-Z0-9_-]{1,100}$")]
+
+
+class ReviewedStep(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+
+class Click(ReviewedStep):
+    action: Literal["click"]
+    test_id: TestId
+
+
+class Reload(ReviewedStep):
+    action: Literal["reload"]
+
+
+class ExpectText(ReviewedStep):
+    action: Literal["text"]
+    test_id: TestId
+    expected_text: str = Field(min_length=1, max_length=1000, pattern=r"^\S(?:[\s\S]*\S)?$")
+
+
+Interaction = Annotated[Click | Reload | ExpectText, Field(discriminator="action")]
+
+
 class ApprovalInput(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     revision: str = Field(pattern=r"^[0-9a-f]{40}$")
@@ -32,6 +58,7 @@ class ApprovalInput(BaseModel):
     test_id: str = Field(pattern=r"^[a-zA-Z0-9_-]{1,100}$")
     expected_text: str = Field(min_length=1, max_length=1000)
     additional_assertions: list[TextAssertion] = Field(default_factory=list, max_length=9)
+    interactions: list[Interaction] = Field(default_factory=list, max_length=16)
 
     @field_validator("preview_file")
     @classmethod
