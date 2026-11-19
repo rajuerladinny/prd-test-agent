@@ -37,10 +37,11 @@ try {
   const baseURL = 'http://127.0.0.1:' + server.address().port;
   await mkdir('results',{recursive:true});
   const dir = await mkdtemp('results/approved-');
-  const spec = resolve(dir,'approved.spec.ts');
+
   browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH || undefined});
   const results = [];
-  for (const scenario of scenarios) {
+  for (const [index, scenario] of scenarios.entries()) {
+    const spec = resolve(dir, 'approved-' + index + '.spec.ts');
     const assertions = [{test_id: scenario.test_id, expected_text: scenario.expected_text},
     ...(scenario.additional_assertions ?? [])];
   if (assertions.length < 1 || assertions.length > 10 ||
@@ -73,6 +74,7 @@ try {
     const generated = await import(pathToFileURL(spec));
     try { await generated.run(page); status = 'passed'; }
     catch (error) { status = 'failed'; console.error(error.message); }
+    finally { await page.close(); }
     } catch (error) { console.error(error.message); }
     results.push({scenario_id:scenario.scenario_id, requirement_id:scenario.requirement_id, status});
   }
