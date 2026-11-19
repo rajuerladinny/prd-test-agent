@@ -75,3 +75,21 @@ def read_case(run_id: UUID, owner: str, scenario_id: str, revision: str):
     if row is None:
         raise HTTPException(404, "Approved scenario not found")
     return execution_contract(run_id,row["snapshot"])
+
+
+
+def read_case_for_runner(run_id: UUID, scenario_id: str, revision: str):
+    """Read only a pre-approved immutable contract using the separate runner credential.
+
+    Authentication is enforced by the router's require_runner dependency.
+    The runner identity is not the human approval owner.
+    """
+    with storage.connection() as conn:
+        row = conn.execute("""SELECT a.snapshot FROM orchestration_scenario_approvals a
+                           JOIN orchestration_runs r ON a.run_id=r.id
+                           WHERE a.run_id=%s AND a.scenario_id=%s AND a.revision=%s
+                           AND a.approved_by=r.owner_id AND r.status='approved'""",
+                           (run_id, scenario_id, revision)).fetchone()
+    if row is None:
+        raise HTTPException(404, "Approved scenario not found")
+    return execution_contract(run_id, row["snapshot"])
