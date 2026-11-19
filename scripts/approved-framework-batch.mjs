@@ -72,7 +72,9 @@ try {
     try {
       if (framework==='cypress') {
         const {default:cypress}=await import('cypress');
-        const output=await cypress.run({spec:file,config:{baseUrl:baseURL,video:false,
+        const output=await cypress.run({spec:file,project:process.cwd(),testingType:'e2e',
+          config:{baseUrl:baseURL,video:false,
+          e2e:{specPattern:file,supportFile:false},
           screenshotsFolder:resolve(dir,'screenshots'),trashAssetsBeforeRuns:false},
           env:{},headed:false,browser:'electron'});
         const test=output.runs?.[0]?.tests?.[0];
