@@ -5,6 +5,7 @@ import http from 'node:http';
 import { chromium } from 'playwright';
 import { generate } from './adapters.mjs';
 import { pathToFileURL } from 'node:url';
+import { createHash } from 'node:crypto';
 
 const contract = JSON.parse(await readFile(process.argv[2], 'utf8'));
 const scenarios = contract.scenarios;
@@ -12,6 +13,18 @@ if (!Array.isArray(scenarios) || scenarios.length < 1 || scenarios.length > 10 |
     new Set(scenarios.map(s => s.scenario_id)).size !== scenarios.length) {
   throw Error('Invalid approved scenario batch');
 }
+// Recompute the server-side evidence binding before running any browser action.
+const canonical = value => {
+  if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
+  if (value !== null && typeof value === 'object')
+    return '{' + Object.keys(value).sort().map(k => JSON.stringify(k) + ':' + canonical(value[k])).join(',') + '}';
+  return JSON.stringify(value);
+};
+const runIds = new Set(scenarios.map(s => s.run_id));
+if (runIds.size !== 1 || !/^[a-f0-9-]{36}$/.test(scenarios[0].run_id)) throw Error('Invalid approval run identity');
+const digest = createHash('sha256').update(canonical(scenarios)).digest('hex');
+if (contract.artifact_prefix !== 'prd-results-' + scenarios[0].run_id + '-playwright-' + digest)
+  throw Error('Approved batch evidence digest mismatch');
 const sha = execFileSync('git', ['rev-parse', 'HEAD'], {encoding:'utf8'}).trim();
 if (process.env.GITHUB_SHA !== sha ||
     scenarios.some(s => s.revision !== sha || s.repository !== process.env.GITHUB_REPOSITORY?.toLowerCase() || s.framework !== 'playwright') ||
@@ -21,6 +34,8 @@ if (process.env.GITHUB_SHA !== sha ||
 const htmlFiles = new Map();
 for (const scenario of scenarios) {
   const file = scenario.preview_file;
+  if (typeof scenario.scenario_id !== 'string' || !/^REQ-[0-9]{3,}-(POSITIVE|NEGATIVE|EDGE_CASE)$/.test(scenario.scenario_id))
+    throw Error('Invalid approved scenario identity');
   if (typeof file !== 'string' || !/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*(\/[a-zA-Z0-9_-][a-zA-Z0-9_.-]*)*\.html$/.test(file))
     throw Error('Invalid approved HTML path');
   if (!htmlFiles.has(file)) htmlFiles.set(file, execFileSync('git', ['show', sha + ':' + file], {maxBuffer:2*1024*1024}));
