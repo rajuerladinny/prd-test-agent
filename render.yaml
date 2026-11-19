@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: prd-test-agent-private-demo
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: PRIVATE_DEMO_AUTH
+        value: "true"
+      - key: DEMO_USERNAME
+        sync: false
+      - key: DEMO_PASSWORD
+        sync: false
+      - key: REVIEW_ORIGIN
+        sync: false
+      - key: ENABLE_ORCHESTRATION
+        value: "false"
