@@ -6,12 +6,10 @@ on:
       - 'scripts/fetch-approved-batch.py'
       - 'scripts/test-approved-playwright-batch.mjs'
       - '.github/workflows/approved-playwright-batch*.yml'
-  push:
-    branches: [main]
-    paths:
-      - 'scripts/approved-playwright-batch.mjs'
-      - 'scripts/fetch-approved-batch.py'
-      - '.github/workflows/approved-playwright-batch*.yml'
+  workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
