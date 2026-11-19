@@ -1,0 +1,48 @@
+name: Approved batch browser fixture
+on:
+  pull_request:
+    paths:
+      - 'scripts/approved-playwright-batch.mjs'
+      - 'scripts/approved_batch_fixture.py'
+      - '.github/workflows/approved-batch-browser-fixture.yml'
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r backend/requirements.txt
+      - run: npm ci --ignore-scripts
+      - run: python -m scripts.approved_batch_fixture
+      - name: Run approved batch with one expected failure
+        id: execute
+        shell: bash
+        run: |
+          set +e
+          CHROMIUM_PATH="$(command -v google-chrome)" node scripts/approved-playwright-batch.mjs approved-batch-contract.json
+          code=$?
+          if [ "$code" -ne 1 ]; then
+            echo "Expected the deliberately failing scenario to return exit code 1, got $code"
+            exit 1
+          fi
+      - name: Check independent passing and failing results
+        run: |
+          python - <<'PY'
+          import json
+          rows=json.load(open("approved-evidence/results.json"))["results"]
+          assert [(r["scenario_id"],r["status"]) for r in rows] == [
+              ("REQ-001-POSITIVE","passed"),("REQ-001-NEGATIVE","failed")
+          ],rows
+          assert all(r["requirement_id"]=="REQ-001" for r in rows)
+          print("Two browser scenarios independently verified")
+          PY
