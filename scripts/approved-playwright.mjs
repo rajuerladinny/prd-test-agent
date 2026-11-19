@@ -35,9 +35,22 @@ try {
         a.expected_text.trim() !== a.expected_text || a.expected_text.length > 1000)) {
     throw Error('Invalid approved assertion contract');
   }
-  await writeFile(spec, generate('playwright',scenario.scenario_id,[
-    ['open','/'], ...assertions.map(a => ['text',a.test_id,a.expected_text])
-  ]));
+  const steps = [['open','/']];
+  const interactions = scenario.interactions ?? [];
+  if (!Array.isArray(interactions) || interactions.length > 16) throw Error('Invalid approved interaction sequence');
+  for (const step of interactions) {
+    if (step.action === 'reload' && Object.keys(step).length === 1) steps.push(['reload']);
+    else if (step.action === 'click' && Object.keys(step).length === 2 &&
+             /^[a-zA-Z0-9_-]{1,100}$/.test(step.test_id)) steps.push(['click',step.test_id]);
+    else if (step.action === 'text' && Object.keys(step).length === 3 &&
+             /^[a-zA-Z0-9_-]{1,100}$/.test(step.test_id) &&
+             typeof step.expected_text === 'string' && step.expected_text.trim() === step.expected_text &&
+             step.expected_text.length > 0 && step.expected_text.length <= 1000)
+      steps.push(['text',step.test_id,step.expected_text]);
+    else throw Error('Invalid approved interaction');
+  }
+  steps.push(...assertions.map(a => ['text',a.test_id,a.expected_text]));
+  await writeFile(spec, generate('playwright',scenario.scenario_id,steps));
   let status = 'blocked';
   try {
     browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH || undefined});
