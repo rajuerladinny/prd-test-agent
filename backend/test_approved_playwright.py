@@ -40,6 +40,28 @@ class ApprovalInputTests(unittest.TestCase):
                 read_case_for_runner(uuid4(), "S1", "a" * 40)
         self.assertEqual(error.exception.status_code, 404)
 
+    def test_multiple_approved_assertions(self):
+        value = self.valid(additional_assertions=[
+            {"test_id": "status", "expected_text": "Pending"},
+            {"test_id": "order-id", "expected_text": "Order 123"},
+        ])
+        self.assertEqual(len(value.additional_assertions), 2)
+
+    def test_reject_too_many_assertions(self):
+        with self.assertRaises(ValidationError):
+            self.valid(additional_assertions=[
+                {"test_id": "status", "expected_text": "Pending"} for _ in range(10)
+            ])
+
+    def test_reject_malformed_additional_assertions(self):
+        for assertion in (
+            {"test_id": "../bad", "expected_text": "Pending"},
+            {"test_id": "status", "expected_text": " Pending"},
+            {"test_id": "status", "expected_text": "Pending", "approved": True},
+        ):
+            with self.subTest(assertion=assertion), self.assertRaises(ValidationError):
+                self.valid(additional_assertions=[assertion])
+
     def test_valid_nested_html(self):
         self.assertEqual(self.valid().preview_file, "demo/index.html")
 

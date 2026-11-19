@@ -27,8 +27,16 @@ try {
   await mkdir('results',{recursive:true});
   const dir = await mkdtemp('results/approved-');
   const spec = resolve(dir,'approved.spec.ts');
+  const assertions = [{test_id: scenario.test_id, expected_text: scenario.expected_text},
+    ...(scenario.additional_assertions ?? [])];
+  if (assertions.length < 1 || assertions.length > 10 ||
+      assertions.some(a => typeof a.test_id !== 'string' || !/^[a-zA-Z0-9_-]{1,100}$/.test(a.test_id) ||
+        typeof a.expected_text !== 'string' || !a.expected_text.trim() ||
+        a.expected_text.trim() !== a.expected_text || a.expected_text.length > 1000)) {
+    throw Error('Invalid approved assertion contract');
+  }
   await writeFile(spec, generate('playwright',scenario.scenario_id,[
-    ['open','/'], ['text',scenario.test_id,scenario.expected_text]
+    ['open','/'], ...assertions.map(a => ['text',a.test_id,a.expected_text])
   ]));
   let status = 'blocked';
   try {
