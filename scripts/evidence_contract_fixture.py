@@ -48,6 +48,18 @@ async def verify():
         else:
             raise RuntimeError(f"Fixture producer did not complete: {last_seen}")
         run = runs[0]
+        # The GitHub run listing can lag its single-run endpoint; use the
+        # authoritative run endpoint for the provenance checks below.
+        detail = await client.get(base + f"/runs/{run['id']}", headers=headers)
+        detail.raise_for_status()
+        run = detail.json()
+        print("Producer identity:", json.dumps({
+            "id": run.get("id"), "workflow_id": run.get("workflow_id"),
+            "head_sha": run.get("head_sha"), "event": run.get("event"),
+            "status": run.get("status"), "conclusion": run.get("conclusion"),
+            "repository": (run.get("repository") or {}).get("full_name"),
+            "head_repository": (run.get("head_repository") or {}).get("full_name"),
+        }), flush=True)
         if run["conclusion"] != "success":
             raise RuntimeError(f"Fixture producer failed: {last_seen}")
         listing = await client.get(base+f"/runs/{run['id']}/artifacts", headers=headers)
