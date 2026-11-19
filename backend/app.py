@@ -51,6 +51,10 @@ class DraftInputGuard:
 
 
 app.add_middleware(DraftInputGuard)
+
+if os.getenv('PRIVATE_DEMO_AUTH', 'false').lower() == 'true':
+    from .private_demo_auth import PrivateDemoAuth
+    app.add_middleware(PrivateDemoAuth)
 app.include_router(orchestration_router)
 
 
