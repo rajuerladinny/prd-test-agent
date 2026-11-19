@@ -11,12 +11,27 @@ from .scenario_service import plan_for_run
 from .verified_artifact import evidence_prefix
 
 
+class TextAssertion(BaseModel):
+    """One bounded data-testid text assertion in an approved browser scenario."""
+    model_config = ConfigDict(extra="forbid", strict=True)
+    test_id: str = Field(pattern=r"^[a-zA-Z0-9_-]{1,100}$")
+    expected_text: str = Field(min_length=1, max_length=1000)
+
+    @field_validator("expected_text")
+    @classmethod
+    def meaningful_text(cls, text):
+        if not text.strip() or text.strip() != text:
+            raise ValueError("Use the expected visible text without surrounding whitespace")
+        return text
+
+
 class ApprovalInput(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     revision: str = Field(pattern=r"^[0-9a-f]{40}$")
     preview_file: str = Field(min_length=1, max_length=240)
     test_id: str = Field(pattern=r"^[a-zA-Z0-9_-]{1,100}$")
     expected_text: str = Field(min_length=1, max_length=1000)
+    additional_assertions: list[TextAssertion] = Field(default_factory=list, max_length=9)
 
     @field_validator("preview_file")
     @classmethod
