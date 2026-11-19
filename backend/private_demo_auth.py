@@ -26,7 +26,7 @@ class PrivateDemoAuth:
                 scope, receive, send
             )
             return
-        # Keep health private as well: do not expose the application to anonymous visitors.
+        # Permit only the minimal health probe needed by the container platform.\n        if scope["path"] == "/health":\n            await self.app(scope, receive, send)\n            return
         headers = dict(scope.get("headers", []))
         authorization = headers.get(b"authorization", b"")
         valid = False
