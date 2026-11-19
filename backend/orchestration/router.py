@@ -8,7 +8,7 @@ from .state import Approval, RunView, StartRun
 from .prd_analysis import AnalysisReport, analyze_prd
 from .review import ReviewRequest, ReviewReport, RequirementDecision, review_requirements
 from .review_service import read_review, save_review
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from .github_analysis import RepositoryRequest, RepositorySnapshot, inspect_public_repository
 from .code_traceability import CodeTraceabilityReport, map_requirements_to_code
 
@@ -441,7 +441,7 @@ async def report_from_artifact(run_id: UUID, payload: EvidenceSelection, owner: 
         raise HTTPException(422, str(exc)) from None
 
 
-from .approved_playwright import ApprovalInput, approve_case, read_case, read_case_for_runner
+from .approved_playwright import ApprovalInput, approve_case, read_case, read_case_for_runner, read_batch_for_runner
 
 
 @router.put("/runs/{run_id}/playwright/{scenario_id}/approval")
@@ -497,3 +497,16 @@ async def approved_playwright_report(run_id: UUID, scenario_id: str, revision: s
     # This endpoint's producer pin must identify the approved-case runner.
     return report.model_copy(update={"generated_test_execution_verified":
         sum(report.producer_reported_outcomes[k] for k in ("passed", "failed")) == 1})
+
+
+class ApprovedBatchSelection(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    scenario_ids: list[str] = Field(min_length=1, max_length=10)
+
+
+@router.post("/runs/{run_id}/playwright/approved-batch/{revision}")
+def export_approved_playwright_batch(run_id: UUID, revision: str,
+                                   payload: ApprovedBatchSelection,
+                                   owner: str = Depends(require_runner)):
+    """Export only a complete set of independently approved immutable contracts."""
+    return read_batch_for_runner(run_id, payload.scenario_ids, revision)

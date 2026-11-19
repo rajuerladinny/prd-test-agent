@@ -108,3 +108,39 @@ def read_case_for_runner(run_id: UUID, scenario_id: str, revision: str):
     if row is None:
         raise HTTPException(404, "Approved scenario not found")
     return execution_contract(run_id, row["snapshot"])
+
+
+def read_batch_for_runner(run_id: UUID, scenario_ids: list[str], revision: str):
+    """Fetch a complete, bounded set of independently approved scenario snapshots.
+
+    A partial set must never be executed. The caller is authenticated by the
+    router's separate read-only runner credential.
+    """
+    if not 1 <= len(scenario_ids) <= 10 or len(set(scenario_ids)) != len(scenario_ids):
+        raise HTTPException(422, "Select between one and ten distinct approved scenarios")
+    if not re.fullmatch(r"[0-9a-f]{40}", revision):
+        raise HTTPException(422, "Invalid immutable revision")
+    if any(not re.fullmatch(r"REQ-[0-9]{3,}-(POSITIVE|NEGATIVE|EDGE_CASE)", item) for item in scenario_ids):
+        raise HTTPException(422, "Invalid planned scenario ID")
+    with storage.connection() as conn:
+        rows = conn.execute("""SELECT a.scenario_id, a.snapshot
+                             FROM orchestration_scenario_approvals a
+                             JOIN orchestration_runs r ON a.run_id=r.id
+                             WHERE a.run_id=%s AND a.revision=%s
+                               AND a.scenario_id=ANY(%s)
+                               AND a.approved_by=r.owner_id AND r.status='approved'
+                               AND r.framework='playwright'""",
+                            (run_id, revision, scenario_ids)).fetchall()
+    found = {row["scenario_id"]: row["snapshot"] for row in rows}
+    if len(found) != len(scenario_ids):
+        raise HTTPException(404, "One or more approved scenarios were not found")
+    snapshots = [found[item] for item in scenario_ids]
+    if any(s.get("scenario_id") != item or s.get("revision") != revision or
+           s.get("run_id") != str(run_id) or s.get("framework") != "playwright"
+           for item, s in zip(scenario_ids, snapshots, strict=True)):
+        raise HTTPException(409, "Approved scenario contract mismatch")
+    repos = {s.get("repository") for s in snapshots}
+    if len(repos) != 1:
+        raise HTTPException(409, "Approved scenarios span multiple repositories")
+    return {"scenarios": snapshots,
+            "artifact_prefix": evidence_prefix(run_id, "playwright", snapshots)}

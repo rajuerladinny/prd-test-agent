@@ -5,7 +5,7 @@ from uuid import uuid4
 from fastapi import HTTPException
 from pydantic import ValidationError
 
-from backend.orchestration.approved_playwright import ApprovalInput, read_case_for_runner
+from backend.orchestration.approved_playwright import ApprovalInput, read_case_for_runner, read_batch_for_runner
 
 
 class ApprovalInputTests(unittest.TestCase):
@@ -61,6 +61,46 @@ class ApprovalInputTests(unittest.TestCase):
         ):
             with self.subTest(assertion=assertion), self.assertRaises(ValidationError):
                 self.valid(additional_assertions=[assertion])
+
+    def test_batch_contract_requires_all_approvals(self):
+        run_id = uuid4()
+        ids = ["REQ-001-POSITIVE", "REQ-002-NEGATIVE"]
+        snapshot = {"scenario_id": ids[0], "run_id": str(run_id),
+                    "revision": "a" * 40, "framework": "playwright",
+                    "repository": "team/repo"}
+        conn = MagicMock()
+        conn.execute.return_value.fetchall.return_value = [
+            {"scenario_id": ids[0], "snapshot": snapshot}]
+        manager = MagicMock()
+        manager.__enter__.return_value = conn
+        with patch("backend.orchestration.approved_playwright.storage.connection", return_value=manager):
+            with self.assertRaises(HTTPException) as error:
+                read_batch_for_runner(run_id, ids, "a" * 40)
+        self.assertEqual(error.exception.status_code, 404)
+
+    def test_batch_contract_preserves_requested_order(self):
+        run_id = uuid4()
+        ids = ["REQ-001-POSITIVE", "REQ-002-NEGATIVE"]
+        snapshots = [
+            {"scenario_id": item, "run_id": str(run_id), "revision": "a" * 40,
+             "framework": "playwright", "repository": "team/repo",
+             "requirement_id": "REQ-001"} for item in ids]
+        conn = MagicMock()
+        conn.execute.return_value.fetchall.return_value = [
+            {"scenario_id": ids[1], "snapshot": snapshots[1]},
+            {"scenario_id": ids[0], "snapshot": snapshots[0]}]
+        manager = MagicMock()
+        manager.__enter__.return_value = conn
+        with patch("backend.orchestration.approved_playwright.storage.connection", return_value=manager):
+            result = read_batch_for_runner(run_id, ids, "a" * 40)
+        self.assertEqual(result["scenarios"], snapshots)
+        self.assertTrue(result["artifact_prefix"].startswith("prd-results-"))
+
+    def test_batch_rejects_duplicates_and_invalid_ids(self):
+        for ids in ([], ["REQ-001-POSITIVE"] * 2, ["../escape"],
+                    ["REQ-001-POSITIVE"] * 11):
+            with self.subTest(ids=ids), self.assertRaises(HTTPException):
+                read_batch_for_runner(uuid4(), ids, "a" * 40)
 
     def test_valid_nested_html(self):
         self.assertEqual(self.valid().preview_file, "demo/index.html")
