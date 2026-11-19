@@ -1,0 +1,29 @@
+name: Approved batch runner checks
+on:
+  pull_request:
+    paths:
+      - 'scripts/approved-playwright-batch.mjs'
+      - 'scripts/fetch-approved-batch.py'
+      - 'scripts/test-approved-playwright-batch.mjs'
+      - '.github/workflows/approved-playwright-batch*.yml'
+  workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci --ignore-scripts
+      - run: node --check scripts/approved-playwright-batch.mjs
+      - run: node scripts/test-approved-playwright-batch.mjs
+      - run: python -m py_compile scripts/fetch-approved-batch.py
