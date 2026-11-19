@@ -439,3 +439,61 @@ async def report_from_artifact(run_id: UUID, payload: EvidenceSelection, owner: 
         raise HTTPException(502, "Unable to retrieve GitHub evidence") from None
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from None
+
+
+from .approved_playwright import ApprovalInput, approve_case, read_case
+
+
+@router.put("/runs/{run_id}/playwright/{scenario_id}/approval")
+def approve_playwright_case(run_id: UUID, scenario_id: str, payload: ApprovalInput,
+                            owner: str = Depends(require_owner)):
+    return approve_case(run_id, owner, scenario_id, payload)
+
+
+def require_runner(authorization: str | None = Header(default=None)):
+    expected = os.getenv("ORCHESTRATION_RUNNER_READ_TOKEN", "")
+    api_token = os.getenv("ORCHESTRATION_API_TOKEN", "")
+    if os.getenv("ENABLE_ORCHESTRATION", "false").lower() != "true":
+        raise HTTPException(404, "Orchestration is disabled")
+    if not expected or hmac.compare_digest(expected, api_token):
+        raise HTTPException(503, "Configure a distinct read-only runner credential")
+    scheme, _, token = (authorization or "").partition(" ")
+    if scheme.lower() != "bearer" or not hmac.compare_digest(token, expected):
+        raise HTTPException(401, "Invalid runner credential")
+    return "trusted-team"
+
+
+@router.get("/runs/{run_id}/playwright/{scenario_id}/approved/{revision}")
+def export_playwright_case(run_id: UUID, scenario_id: str, revision: str,
+                           owner: str = Depends(require_runner)):
+    return read_case(run_id, owner, scenario_id, revision)
+
+
+@router.post("/runs/{run_id}/playwright/{scenario_id}/approved/{revision}/report",
+             response_model=VerifiedArtifactReport)
+async def approved_playwright_report(run_id: UUID, scenario_id: str, revision: str, payload: EvidenceSelection,
+                                     owner: str = Depends(require_owner)):
+    import httpx
+    from pydantic import ValidationError
+    contract = read_case(run_id, owner, scenario_id, revision)
+    token = os.getenv("GITHUB_ACTIONS_READ_TOKEN")
+    if not token:
+        raise HTTPException(503, "GitHub evidence retrieval is not configured")
+    try:
+        pin = Producer.configured()
+    except ValidationError:
+        raise HTTPException(503, "Configure a trusted Playwright producer") from None
+    case = contract["scenario"]
+    if (payload.framework != "playwright" or revision != pin.revision or
+            case["repository"] != pin.repository.lower()):
+        raise HTTPException(422, "Evidence is outside the approved repository, revision or framework")
+    try:
+        async with httpx.AsyncClient(timeout=10, trust_env=False, follow_redirects=False) as client:
+            report = await verified_artifact(client, pin, token, run_id, payload, [case])
+    except (httpx.HTTPError, TimeoutError):
+        raise HTTPException(502, "Unable to retrieve GitHub evidence") from None
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from None
+    # This endpoint's producer pin must identify the approved-case runner.
+    return report.model_copy(update={"generated_test_execution_verified":
+        sum(report.producer_reported_outcomes[k] for k in ("passed", "failed")) == 1})

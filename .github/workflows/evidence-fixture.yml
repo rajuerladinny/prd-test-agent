@@ -1,12 +1,21 @@
 name: Evidence contract fixture
 on:
   push:
-    paths: ['backend/orchestration/verified_artifact.py', 'backend/orchestration/result_artifact_parser.py', 'scripts/evidence_contract_fixture.py', '.github/workflows/evidence-*.yml']
+    paths: ['backend/orchestration/verified_artifact.py', 'backend/orchestration/result_artifact_parser.py', 'scripts/evidence_contract_fixture.py', 'scripts/approved*', 'backend/orchestration/approved_playwright.py', 'backend/orchestration/migrations/003_scenario_approvals.sql', '.github/workflows/evidence-*.yml']
 permissions:
   contents: read
 jobs:
   produce:
     runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: approval_fixture
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -25,4 +34,16 @@ jobs:
         with:
           name: ${{ steps.pack.outputs.name }}
           path: evidence-fixture/results.json
+          retention-days: 3
+      - name: Persist and reload a scenario approval
+        run: python -m scripts.approved_case_fixture
+        env:
+          ORCHESTRATION_DATABASE_URL: postgresql://test:test@localhost:5432/approval_fixture
+      - id: approved
+        run: CHROMIUM_PATH="$(command -v google-chrome)" node scripts/approved-playwright.mjs approved-contract.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.approved.outputs.name }}
+          path: approved-evidence/results.json
+          if-no-files-found: error
           retention-days: 3

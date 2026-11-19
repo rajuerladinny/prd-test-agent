@@ -49,12 +49,23 @@ async def verify():
             raise RuntimeError("Fixture producer failed")
         listing = await client.get(base+f"/runs/{run['id']}/artifacts", headers=headers)
         listing.raise_for_status()
-        artifact, = listing.json()["artifacts"]
+        artifacts = listing.json()["artifacts"]
+        artifact, = [a for a in artifacts if a["name"] == f"{PREFIX}-a{run['run_attempt']}"]
         result = await verified_artifact(client,Producer(repository=repo,revision=sha,workflow_id=run["workflow_id"]),
             token,RUN,EvidenceSelection(workflow_run_id=run["id"],artifact_id=artifact["id"],framework="playwright"),SCENARIOS)
         if result.producer_reported_outcomes != dict(passed=2,failed=0,blocked=0,skipped=0) or result.generated_test_execution_verified:
             raise RuntimeError("Unexpected fixture evidence")
         print("Authenticated demo artifact", result.artifact_id, result.archive_digest, result.producer_reported_outcomes)
+        from scripts.approved_case_fixture import fixture
+        approved_run, _, _, snapshot = fixture(repo, sha)
+        approved_prefix = evidence_prefix(approved_run, "playwright", [snapshot])
+        approved, = [a for a in artifacts if a["name"] == f"{approved_prefix}-a{run['run_attempt']}"]
+        checked = await verified_artifact(client, Producer(repository=repo,revision=sha,workflow_id=run["workflow_id"]),
+            token,approved_run,EvidenceSelection(workflow_run_id=run["id"],artifact_id=approved["id"],framework="playwright"),[snapshot])
+        if checked.producer_reported_outcomes != dict(passed=1,failed=0,blocked=0,skipped=0):
+            raise RuntimeError("Unexpected approved scenario result")
+        print("Verified independently downloaded approved-case artifact", checked.artifact_id, checked.archive_digest)
+
 
 
 if __name__ == "__main__":
