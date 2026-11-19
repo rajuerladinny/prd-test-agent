@@ -35,6 +35,7 @@ jobs:
           name: ${{ steps.pack.outputs.name }}
           path: evidence-fixture/results.json
           retention-days: 3
+      - run: python -m unittest backend.test_approved_interactions
       - name: Persist and reload a scenario approval
         run: python -m scripts.approved_case_fixture
         env:
@@ -44,6 +45,22 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.approved.outputs.name }}
+          path: approved-evidence/results.json
+          if-no-files-found: error
+          retention-days: 3
+      - id: mismatch
+        name: Verify a mismatched approved assertion fails
+        shell: bash
+        run: |
+          mv approved-evidence passed-evidence
+          if CHROMIUM_PATH="$(command -v google-chrome)" node scripts/approved-playwright.mjs mismatch-contract.json; then
+            echo "Expected the final assertion to fail"
+            exit 1
+          fi
+          python -c "import json; assert json.load(open('approved-evidence/results.json'))['results'][0]['status'] == 'failed'"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.mismatch.outputs.name }}
           path: approved-evidence/results.json
           if-no-files-found: error
           retention-days: 3

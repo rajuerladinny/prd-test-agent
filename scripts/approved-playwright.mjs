@@ -27,9 +27,17 @@ try {
   await mkdir('results',{recursive:true});
   const dir = await mkdtemp('results/approved-');
   const spec = resolve(dir,'approved.spec.ts');
-  await writeFile(spec, generate('playwright',scenario.scenario_id,[
-    ['open','/'], ['text',scenario.test_id,scenario.expected_text]
-  ]));
+  const steps = [['open','/']];
+  for (const step of scenario.interactions ?? []) {
+    switch (step.action) {
+      case 'click': steps.push(['click',step.test_id]); break;
+      case 'reload': steps.push(['reload']); break;
+      case 'text': steps.push(['text',step.test_id,step.expected_text]); break;
+      default: throw Error('Unsupported approved interaction');
+    }
+  }
+  steps.push(['text',scenario.test_id,scenario.expected_text]);
+  await writeFile(spec, generate('playwright',scenario.scenario_id,steps));
   let status = 'blocked';
   try {
     browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH || undefined});

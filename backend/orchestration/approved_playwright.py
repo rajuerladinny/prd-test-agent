@@ -2,6 +2,7 @@
 import json
 import re
 from uuid import UUID
+from typing import Annotated, Literal
 
 from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -11,11 +12,37 @@ from .scenario_service import plan_for_run
 from .verified_artifact import evidence_prefix
 
 
+TestId = Annotated[str, Field(pattern=r"^[a-zA-Z0-9_-]{1,100}$")]
+
+
+class ReviewedStep(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+
+class Click(ReviewedStep):
+    action: Literal["click"]
+    test_id: TestId
+
+
+class Reload(ReviewedStep):
+    action: Literal["reload"]
+
+
+class ExpectText(ReviewedStep):
+    action: Literal["text"]
+    test_id: TestId
+    expected_text: str = Field(min_length=1, max_length=1000, pattern=r"^\S(?:[\s\S]*\S)?$")
+
+
+Interaction = Annotated[Click | Reload | ExpectText, Field(discriminator="action")]
+
+
 class ApprovalInput(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     revision: str = Field(pattern=r"^[0-9a-f]{40}$")
     preview_file: str = Field(min_length=1, max_length=240)
-    test_id: str = Field(pattern=r"^[a-zA-Z0-9_-]{1,100}$")
+    test_id: TestId
+    interactions: list[Interaction] = Field(default_factory=list, max_length=16)
     expected_text: str = Field(min_length=1, max_length=1000)
 
     @field_validator("preview_file")
@@ -45,7 +72,7 @@ def approve_case(run_id: UUID, owner: str, scenario_id: str, payload: ApprovalIn
     case = next((s for s in plan.scenarios if s.scenario_id == scenario_id), None)
     if case is None:
         raise HTTPException(422, "Scenario is outside the approved requirement plan")
-    snapshot = {**payload.model_dump(), "scenario_id": case.scenario_id, "requirement_id": case.requirement_id,
+    snapshot = {**payload.model_dump(exclude_defaults=True), "scenario_id": case.scenario_id, "requirement_id": case.requirement_id,
                 "requirement": case.requirement, "objective": case.objective, "repository": run.repository.lower(),
                 "run_id": str(run_id), "framework": "playwright"}
     with storage.connection() as conn:

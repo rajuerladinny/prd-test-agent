@@ -57,14 +57,17 @@ async def verify():
             raise RuntimeError("Unexpected fixture evidence")
         print("Authenticated demo artifact", result.artifact_id, result.archive_digest, result.producer_reported_outcomes)
         from scripts.approved_case_fixture import fixture
-        approved_run, _, _, snapshot = fixture(repo, sha)
-        approved_prefix = evidence_prefix(approved_run, "playwright", [snapshot])
-        approved, = [a for a in artifacts if a["name"] == f"{approved_prefix}-a{run['run_attempt']}"]
-        checked = await verified_artifact(client, Producer(repository=repo,revision=sha,workflow_id=run["workflow_id"]),
-            token,approved_run,EvidenceSelection(workflow_run_id=run["id"],artifact_id=approved["id"],framework="playwright"),[snapshot])
-        if checked.producer_reported_outcomes != dict(passed=1,failed=0,blocked=0,skipped=0):
-            raise RuntimeError("Unexpected approved scenario result")
-        print("Verified independently downloaded approved-case artifact", checked.artifact_id, checked.archive_digest)
+        for mismatch in (False, True):
+            approved_run, _, _, snapshot = fixture(repo, sha, mismatch=mismatch)
+            approved_prefix = evidence_prefix(approved_run, "playwright", [snapshot])
+            approved, = [a for a in artifacts if a["name"] == f"{approved_prefix}-a{run['run_attempt']}"]
+            checked = await verified_artifact(client, Producer(repository=repo,revision=sha,workflow_id=run["workflow_id"]),
+                token,approved_run,EvidenceSelection(workflow_run_id=run["id"],artifact_id=approved["id"],framework="playwright"),[snapshot])
+            expected = dict(passed=int(not mismatch),failed=int(mismatch),blocked=0,skipped=0)
+            if checked.producer_reported_outcomes != expected:
+                raise RuntimeError("Unexpected approved scenario result")
+            print("Authenticated approved scenario", snapshot["scenario_id"], checked.artifact_id, expected)
+
 
 
 

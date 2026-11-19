@@ -9,3 +9,23 @@ M9 supports a single generated assertion against visible text on a data-testid i
 5. Set the M8 evidence producer pins to this reviewed repository, workflow ID and revision. POST workflow_run_id, artifact_id and framework=playwright to /api/orchestration/runs/{run_id}/playwright/{scenario_id}/approved/{revision}/report. Only a digest-verified artifact from the pinned workflow whose name binds the complete stored approval can confirm this scenario's execution. Overall verified coverage remains zero; the single result does not cover other scenarios.
 
 CI exercises the same persistence, generation, browser execution and independent artifact download using an ephemeral database and a demo order. The fixture workflow must never be configured as the production producer.
+
+## Multi-step approvals (M10)
+
+The same approval endpoint accepts an optional ordered interactions array. It supports up to 16 click, reload, or text steps before the required final text assertion. An omitted or empty array preserves the original single-assertion approval and artifact identity. For example, approve this sequence to check cancellation survives refresh:
+
+```json
+{
+  "revision": "0123456789abcdef0123456789abcdef01234567",
+  "preview_file": "demo/index.html",
+  "interactions": [
+    {"action":"text","test_id":"status","expected_text":"Pending"},
+    {"action":"click","test_id":"cancel"},
+    {"action":"reload"}
+  ],
+  "test_id":"status",
+  "expected_text":"Cancelled"
+}
+```
+
+The full step sequence participates in the approval identity. Changing or reordering steps on an existing run/scenario/revision produces a conflict. Each scenario still produces one M8 outcome, regardless of how many intermediate assertions it contains. CI checks both a successful sequence and a deliberately mismatched final assertion using separately approved scenarios.
