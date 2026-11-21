@@ -76,11 +76,13 @@ class ApprovalInput(BaseModel):
         return text
 
 
-def approve_case(run_id: UUID, owner: str, scenario_id: str, payload: ApprovalInput):
+def approve_case(run_id: UUID, owner: str, scenario_id: str, payload: ApprovalInput, framework: str = "playwright"):
+    if framework not in ("playwright", "cypress", "selenium"):
+        raise HTTPException(422, "Unsupported approved execution framework")
     # Only terminal approved runs are eligible; their requirement reviews can no longer change.
     run = storage.read_run(run_id, owner)
-    if run.status.value != "approved" or run.framework != "playwright":
-        raise HTTPException(409, "An approved Playwright run is required")
+    if run.status.value != "approved" or run.framework != framework:
+        raise HTTPException(409, "An approved run for the selected framework is required")
     if not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]*/[A-Za-z0-9_][A-Za-z0-9_.-]*", run.repository or ""):
         raise HTTPException(409, "The run must identify a GitHub repository as owner/name")
     plan = plan_for_run(run_id, owner)
@@ -89,7 +91,7 @@ def approve_case(run_id: UUID, owner: str, scenario_id: str, payload: ApprovalIn
         raise HTTPException(422, "Scenario is outside the approved requirement plan")
     snapshot = {**payload.model_dump(), "scenario_id": case.scenario_id, "requirement_id": case.requirement_id,
                 "requirement": case.requirement, "objective": case.objective, "repository": run.repository.lower(),
-                "run_id": str(run_id), "framework": "playwright"}
+                "run_id": str(run_id), "framework": framework}
     with storage.connection() as conn:
         conn.execute("""INSERT INTO orchestration_scenario_approvals
                      (run_id,scenario_id,revision,snapshot,approved_by) VALUES (%s,%s,%s,%s::jsonb,%s)
@@ -104,7 +106,7 @@ def approve_case(run_id: UUID, owner: str, scenario_id: str, payload: ApprovalIn
 
 
 def execution_contract(run_id, snapshot):
-    return {"scenario": snapshot, "artifact_prefix": evidence_prefix(run_id, "playwright", [snapshot])}
+    return {"scenario": snapshot, "artifact_prefix": evidence_prefix(run_id, snapshot["framework"], [snapshot])}
 
 
 def read_case(run_id: UUID, owner: str, scenario_id: str, revision: str):
@@ -156,7 +158,7 @@ def read_batch_for_runner(run_id: UUID, scenario_ids: list[str], revision: str):
                              WHERE a.run_id=%s AND a.revision=%s
                                AND a.scenario_id=ANY(%s)
                                AND a.approved_by=r.owner_id AND r.status='approved'
-                               AND r.framework='playwright'""",
+                               AND r.data->>'framework'='playwright'""",
                             (run_id, revision, scenario_ids)).fetchall()
     found = {row["scenario_id"]: row["snapshot"] for row in rows}
     if len(found) != len(scenario_ids):
@@ -171,3 +173,39 @@ def read_batch_for_runner(run_id: UUID, scenario_ids: list[str], revision: str):
         raise HTTPException(409, "Approved scenarios span multiple repositories")
     return {"scenarios": snapshots,
             "artifact_prefix": evidence_prefix(run_id, "playwright", snapshots)}
+
+
+def read_framework_batch_for_runner(run_id: UUID, scenario_ids: list[str], revision: str, framework: str, owner: str | None = None):
+    """Read immutable, owner-approved snapshots for one explicit browser framework."""
+    if framework not in ("cypress", "selenium"):
+        raise HTTPException(422, "Unsupported approved execution framework")
+    if not 1 <= len(scenario_ids) <= 10 or len(set(scenario_ids)) != len(scenario_ids):
+        raise HTTPException(422, "Select between one and ten distinct approved scenarios")
+    if not re.fullmatch(r"[0-9a-f]{40}", revision):
+        raise HTTPException(422, "Invalid immutable revision")
+    if any(not isinstance(item, str) or not re.fullmatch(r"REQ-[0-9]{3,}-(POSITIVE|NEGATIVE|EDGE_CASE)", item)
+           for item in scenario_ids):
+        raise HTTPException(422, "Invalid planned scenario ID")
+    with storage.connection() as conn:
+        rows = conn.execute("""SELECT a.scenario_id, a.snapshot
+                             FROM orchestration_scenario_approvals a
+                             JOIN orchestration_runs r ON a.run_id=r.id
+                             WHERE a.run_id=%s AND a.revision=%s
+                               AND a.scenario_id=ANY(%s)
+                               AND a.approved_by=r.owner_id AND r.status='approved'
+                               AND r.data->>'framework'=%s
+                               AND (%s::text IS NULL OR r.owner_id=%s)""",
+                            (run_id, revision, scenario_ids, framework, owner, owner)).fetchall()
+    found = {row["scenario_id"]: row["snapshot"] for row in rows}
+    if len(found) != len(scenario_ids):
+        raise HTTPException(404, "One or more approved scenarios were not found")
+    snapshots = [found[item] for item in scenario_ids]
+    if any(s.get("scenario_id") != item or s.get("revision") != revision or
+           s.get("run_id") != str(run_id) or s.get("framework") != framework
+           for item, s in zip(scenario_ids, snapshots, strict=True)):
+        raise HTTPException(409, "Approved scenario contract mismatch")
+    if len({s.get("repository") for s in snapshots}) != 1:
+        raise HTTPException(409, "Approved scenarios span multiple repositories")
+    return {"scenarios": snapshots,
+            "artifact_prefix": evidence_prefix(run_id, framework, snapshots)}
+
