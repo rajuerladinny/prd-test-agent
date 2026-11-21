@@ -26,7 +26,10 @@ class PrivateDemoAuth:
                 scope, receive, send
             )
             return
-        # Permit only the minimal health probe needed by the container platform.\n        if scope["path"] == "/health":\n            await self.app(scope, receive, send)\n            return
+        # Permit only the minimal health probe needed by the container platform.
+        if scope["path"] == "/health":
+            await self.app(scope, receive, send)
+            return
         headers = dict(scope.get("headers", []))
         authorization = headers.get(b"authorization", b"")
         valid = False
@@ -34,8 +37,8 @@ class PrivateDemoAuth:
             try:
                 decoded = base64.b64decode(authorization[6:], validate=True).decode("utf-8")
                 supplied_user, supplied_password = decoded.split(":", 1)
-                valid = (hmac.compare_digest(supplied_user, username)
-                         & hmac.compare_digest(supplied_password, password))
+                valid = (hmac.compare_digest(supplied_user.encode("utf-8"), username.encode("utf-8"))
+                         & hmac.compare_digest(supplied_password.encode("utf-8"), password.encode("utf-8")))
             except (ValueError, UnicodeError, binascii.Error):
                 pass
         if not valid:

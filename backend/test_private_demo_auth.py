@@ -39,6 +39,12 @@ class PrivateDemoTests(unittest.TestCase):
                 self.assertEqual(c.get("/private", headers={"Authorization": "Basic !!!"}).status_code, 401)
                 self.assertEqual(c.get("/private", auth=("owner", "strong-example")).status_code, 200)
 
+    def test_non_ascii_input_is_rejected_without_server_error(self):
+        value = base64.b64encode("oŵner:wrong".encode("utf-8")).decode("ascii")
+        with patch.dict(os.environ, {"DEMO_USERNAME": "owner", "DEMO_PASSWORD": "strong-example"}):
+            with client() as c:
+                self.assertEqual(c.get("/private", headers={"Authorization": "Basic " + value}).status_code, 401)
+
     def test_health_is_minimal_and_public(self):
         with patch.dict(os.environ, {"DEMO_USERNAME": "owner", "DEMO_PASSWORD": "strong-example"}):
             with client() as c:
