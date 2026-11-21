@@ -66,6 +66,11 @@ class HardeningTests(unittest.TestCase):
         self.assertFalse(response.json()["database_reachable"])
         self.assertNotIn("u:p@", response.text)
 
+    def test_http_client_never_logs_request_urls(self):
+        import logging
+        for name in ("httpx", "httpcore"):
+            self.assertGreaterEqual(logging.getLogger(name).getEffectiveLevel(), logging.WARNING)
+
     def test_config_problems(self):
         with patch.dict(os.environ, CLEAN):
             self.assertEqual(config_problems(), [])

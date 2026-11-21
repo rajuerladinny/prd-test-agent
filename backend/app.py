@@ -18,6 +18,10 @@ ROOT = Path(__file__).resolve().parents[1]
 LIMIT = 100_000
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO").upper(),
                     format="%(asctime)s %(levelname)s %(name)s %(message)s")
+# httpx logs every request URL at INFO. GitHub artifact downloads redirect to signed
+# URLs whose query string is a credential, so those URLs must never reach the logs.
+for noisy in ("httpx", "httpcore"):
+    logging.getLogger(noisy).setLevel(logging.WARNING)
 
 
 @asynccontextmanager
