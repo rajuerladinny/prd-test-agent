@@ -1,6 +1,6 @@
 # Multi-Agent Orchestration: Architecture and Milestones
 
-> **Status:** Proposed architecture. The existing single-reviewer PRD drafting and test execution features remain operational; the orchestration capabilities described below are **not yet implemented**.
+> **Status (v0.4):** Milestones 1 to 8 of this plan are implemented: orchestration with PostgreSQL checkpoints, PRD analysis and review, GitHub code inspection, scenario planning, approved execution in three frameworks with verified evidence, a connected workspace (M12) and approval-gated draft pull request writeback (M13). Milestone 9, production hardening, is partly done: security headers, readiness checks and configuration warnings are in place; per-user authentication, tenancy, sandboxed runners and observability remain. This document was written before the work began; the sections below describe the target design.
 
 ## The product journey
 

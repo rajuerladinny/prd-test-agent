@@ -1,0 +1,23 @@
+# Changelog
+
+## 0.4.0
+
+### Added
+- **Approval-gated draft pull request writeback (M13)**: preview the exact report files built from saved state, approve them by digest and base branch, then open a draft pull request in an allowlisted repository. New `/api/orchestration/runs/{id}/writeback` routes, migration 005 and a **Publish to GitHub** section in the saved workspace.
+- **Connected private workspace (M12)**: create and resume runs, review requirements, save scenario approvals and verify evidence in the browser, with receipts saved in PostgreSQL.
+- `GET /ready`: configured features, database reachability and configuration problems, without secret values.
+- Security headers on every response (Content Security Policy, `nosniff`, framing and referrer rules, HSTS behind HTTPS), request IDs and access logs without bodies or credentials.
+- Startup warnings for missing or unsafe settings.
+- Dependabot for Python, npm and GitHub Actions.
+- README, project overview, guide, contributing and security documents.
+
+### Fixed
+- Saving a verified report for an artifact already saved under another scenario now returns 409 instead of reporting success without saving.
+
+### Changed
+- Version 0.4.0 in one place (`backend/__init__.py`), also used by the API docs and `/ready`.
+- The container no longer sends a `Server` header.
+
+## 0.3.0 and earlier
+
+Milestones 1 to 11: reviewed requirements to Playwright, Cypress and Selenium tests; the React review UI and FastAPI backend; LangGraph orchestration with PostgreSQL checkpoints; PRD analysis and review; GitHub code inspection; scenario planning; coverage review; execution handoff; verified artifacts; approved Playwright, Cypress and Selenium batches; and the private Render demo. Each is described in `docs/`.
