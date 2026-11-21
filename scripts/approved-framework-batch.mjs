@@ -36,6 +36,7 @@ const server = http.createServer((req,res)=>{
   catch { res.writeHead(400).end(); return; }
   if (!pages.has(file)) { res.writeHead(404).end(); return; }
   res.setHeader('Content-Type','text/html; charset=utf-8');
+  res.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'");
   res.end(pages.get(file));
 });
 await new Promise((ok,fail)=>server.once('error',fail).listen(0,'127.0.0.1',ok));
@@ -78,7 +79,9 @@ try {
           screenshotsFolder:resolve(dir,'screenshots'),trashAssetsBeforeRuns:false},
           env:{},headed:false,browser:'electron'});
         const test=output.runs?.[0]?.tests?.[0];
-        status=test?.state==='passed'?'passed':test?.state==='failed'?'failed':'blocked';
+        status = output.runs?.length === 1 && output.runs[0].tests?.length === 1 && !output.runs[0].error
+          ? test?.state==='passed'?'passed':test?.state==='failed'?'failed':'blocked'
+          : 'blocked';
       } else {
         const {createDriver}=await import('./selenium.mjs');
         const driver=await createDriver();
@@ -98,3 +101,4 @@ try {
   for(const r of results) console.log(r.scenario_id,r.status);
   if(results.some(r=>r.status!=='passed')) process.exitCode=1;
 } finally { server.close(); }
+

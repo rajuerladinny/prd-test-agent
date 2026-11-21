@@ -175,7 +175,7 @@ def read_batch_for_runner(run_id: UUID, scenario_ids: list[str], revision: str):
             "artifact_prefix": evidence_prefix(run_id, "playwright", snapshots)}
 
 
-def read_framework_batch_for_runner(run_id: UUID, scenario_ids: list[str], revision: str, framework: str):
+def read_framework_batch_for_runner(run_id: UUID, scenario_ids: list[str], revision: str, framework: str, owner: str | None = None):
     """Read immutable, owner-approved snapshots for one explicit browser framework."""
     if framework not in ("cypress", "selenium"):
         raise HTTPException(422, "Unsupported approved execution framework")
@@ -193,8 +193,9 @@ def read_framework_batch_for_runner(run_id: UUID, scenario_ids: list[str], revis
                              WHERE a.run_id=%s AND a.revision=%s
                                AND a.scenario_id=ANY(%s)
                                AND a.approved_by=r.owner_id AND r.status='approved'
-                               AND r.framework=%s""",
-                            (run_id, revision, scenario_ids, framework)).fetchall()
+                               AND r.framework=%s
+                               AND (%s::text IS NULL OR r.owner_id=%s)""",
+                            (run_id, revision, scenario_ids, framework, owner, owner)).fetchall()
     found = {row["scenario_id"]: row["snapshot"] for row in rows}
     if len(found) != len(scenario_ids):
         raise HTTPException(404, "One or more approved scenarios were not found")
@@ -207,3 +208,4 @@ def read_framework_batch_for_runner(run_id: UUID, scenario_ids: list[str], revis
         raise HTTPException(409, "Approved scenarios span multiple repositories")
     return {"scenarios": snapshots,
             "artifact_prefix": evidence_prefix(run_id, framework, snapshots)}
+

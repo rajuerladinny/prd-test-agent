@@ -1,10 +1,10 @@
 name: Live artifact verification
 on:
   pull_request:
-    paths: ['backend/orchestration/verified_artifact.py', 'backend/orchestration/result_artifact_parser.py', 'scripts/evidence_contract_fixture.py', 'scripts/approved*', 'backend/orchestration/approved_playwright.py', 'backend/orchestration/migrations/003_scenario_approvals.sql', '.github/workflows/evidence-*.yml']
+    paths: ['backend/orchestration/verified_artifact.py', 'backend/orchestration/result_artifact_parser.py', 'scripts/evidence_contract_fixture.py', 'scripts/approved*', 'scripts/fetch-approved-framework-batch.py', 'backend/orchestration/approved_playwright.py', 'backend/orchestration/migrations/003_scenario_approvals.sql', '.github/workflows/evidence-*.yml']
   push:
     branches: [main]
-    paths: ['backend/orchestration/verified_artifact.py', 'backend/orchestration/result_artifact_parser.py', 'scripts/evidence_contract_fixture.py', 'scripts/approved*', 'backend/orchestration/approved_playwright.py', 'backend/orchestration/migrations/003_scenario_approvals.sql', '.github/workflows/evidence-*.yml']
+    paths: ['backend/orchestration/verified_artifact.py', 'backend/orchestration/result_artifact_parser.py', 'scripts/evidence_contract_fixture.py', 'scripts/approved*', 'scripts/fetch-approved-framework-batch.py', 'backend/orchestration/approved_playwright.py', 'backend/orchestration/migrations/003_scenario_approvals.sql', '.github/workflows/evidence-*.yml']
 permissions:
   contents: read
   actions: read
@@ -24,3 +24,4 @@ jobs:
           PRODUCER_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           PRODUCER_BRANCH: ${{ github.head_ref || github.ref_name }}
           GH_TOKEN: ${{ github.token }}
+

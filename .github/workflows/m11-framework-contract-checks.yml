@@ -7,6 +7,8 @@ on:
       - '.github/workflows/approved-framework-batch.yml'
       - 'scripts/fetch-approved-framework-batch.py'
       - 'backend/test_approved_framework_contract.py'
+      - 'backend/orchestration/approved_playwright.py'
+      - 'backend/orchestration/router.py'
       - '.github/workflows/m11-framework-contract-checks.yml'
   workflow_dispatch:
 concurrency:
@@ -30,3 +32,4 @@ jobs:
           node-version: '24'
       - run: node --check scripts/approved-framework-batch.mjs
       - run: python -m py_compile scripts/fetch-approved-framework-batch.py
+

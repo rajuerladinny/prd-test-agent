@@ -1,6 +1,6 @@
 """Safely fetch an approved Cypress/Selenium batch using the runner credential."""
 import os
-import sys
+import re
 from pathlib import Path
 from uuid import UUID
 
@@ -13,7 +13,9 @@ if framework not in ("cypress", "selenium"):
     raise SystemExit("Only Cypress or Selenium is supported by this runner")
 run_id = str(UUID(os.environ["APPROVAL_RUN"]))
 ids = [value.strip() for value in os.environ["APPROVAL_SCENARIOS"].split(",")]
-if not 1 <= len(ids) <= 10 or len(set(ids)) != len(ids) or any(\n    not __import__("re").fullmatch(r"REQ-[0-9]{3,}-(POSITIVE|NEGATIVE|EDGE_CASE)", item) for item in ids\n):
+if not 1 <= len(ids) <= 10 or len(set(ids)) != len(ids) or any(
+    not re.fullmatch(r"REQ-[0-9]{3,}-(POSITIVE|NEGATIVE|EDGE_CASE)", item) for item in ids
+):
     raise SystemExit("Expected 1–10 unique scenario IDs")
 revision = os.environ["GITHUB_SHA"]
 root = httpx.URL(os.environ["APPROVAL_API_ORIGIN"])
@@ -32,3 +34,4 @@ validate_batch(contract, framework=framework, repository=os.environ["GITHUB_REPO
 if [row["scenario_id"] for row in contract["scenarios"]] != ids:
     raise SystemExit("Returned approved batch does not match requested order")
 Path("approved-contract.json").write_text(__import__("json").dumps(contract))
+

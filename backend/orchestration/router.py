@@ -529,3 +529,38 @@ def approve_framework_case(run_id: UUID, framework: str, scenario_id: str,
     if framework not in ("cypress", "selenium"):
         raise HTTPException(422, "Unsupported approved execution framework")
     return approve_case(run_id, owner, scenario_id, payload, framework=framework)
+
+
+
+class ApprovedFrameworkReportRequest(ApprovedBatchSelection):
+    workflow_run_id: int = Field(gt=0)
+    artifact_id: int = Field(gt=0)
+
+
+@router.post("/runs/{run_id}/{framework}/approved-batch/{revision}/report",
+             response_model=VerifiedArtifactReport)
+async def approved_framework_batch_report(run_id: UUID, framework: str, revision: str,
+        payload: ApprovedFrameworkReportRequest, owner: str = Depends(require_owner)):
+    import httpx
+    from pydantic import ValidationError
+    contract = read_framework_batch_for_runner(run_id, payload.scenario_ids, revision, framework, owner=owner)
+    token = os.getenv("GITHUB_ACTIONS_READ_TOKEN")
+    if not token:
+        raise HTTPException(503, "GitHub evidence retrieval is not configured")
+    try:
+        pin = Producer.configured()
+    except ValidationError:
+        raise HTTPException(503, "Configure a trusted browser producer") from None
+    if revision != pin.revision or any(s["repository"] != pin.repository.lower() for s in contract["scenarios"]):
+        raise HTTPException(422, "Evidence is outside the approved repository or revision")
+    try:
+        async with httpx.AsyncClient(timeout=10, trust_env=False, follow_redirects=False) as client:
+            report = await verified_artifact(client, pin, token, run_id,
+                EvidenceSelection(framework=framework, workflow_run_id=payload.workflow_run_id,
+                                  artifact_id=payload.artifact_id), contract["scenarios"])
+    except (httpx.HTTPError, TimeoutError):
+        raise HTTPException(502, "Unable to retrieve GitHub evidence") from None
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from None
+    observed = sum(report.producer_reported_outcomes[k] for k in ("passed", "failed"))
+    return report.model_copy(update={"generated_test_execution_verified": observed == len(contract["scenarios"])})

@@ -81,6 +81,17 @@ async def verify():
             raise RuntimeError("Unexpected approved scenario result")
         print("Verified independently downloaded approved-case artifact", checked.artifact_id, checked.archive_digest)
 
+        from scripts.approved_framework_fixture import fixture as framework_fixture
+        for framework in ("cypress", "selenium"):
+            batch_run, _, _, contract = framework_fixture(repo,sha,framework)
+            artifact, = [a for a in artifacts if a["name"] == f"{contract['artifact_prefix']}-a{run['run_attempt']}"]
+            report = await verified_artifact(client,Producer(repository=repo,revision=sha,workflow_id=run["workflow_id"]),
+                token,batch_run,EvidenceSelection(workflow_run_id=run["id"],artifact_id=artifact["id"],framework=framework),
+                contract["scenarios"])
+            if report.producer_reported_outcomes != dict(passed=2,failed=1,blocked=0,skipped=0):
+                raise RuntimeError("Unexpected framework evidence")
+            print("Authenticated",framework,"batch",report.artifact_id,report.archive_digest,report.producer_reported_outcomes)
+
 
 
 if __name__ == "__main__":
@@ -88,3 +99,4 @@ if __name__ == "__main__":
         pack()
     else:
         asyncio.run(verify())
+

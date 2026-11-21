@@ -15,7 +15,7 @@ jobs:
           POSTGRES_DB: approval_fixture
         ports: ['5432:5432']
         options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -43,6 +43,47 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.approved.outputs.name }}
+          path: approved-evidence/results.json
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Install Cypress for approved framework regression
+        run: npx cypress install
+      - id: cypress
+        name: Run persisted Cypress scenarios
+        shell: bash
+        env:
+          ORCHESTRATION_DATABASE_URL: postgresql://test:test@localhost:5432/approval_fixture
+          APPROVAL_FRAMEWORK: cypress
+        run: |
+          python -m scripts.approved_framework_fixture
+          if node scripts/approved-framework-batch.mjs approved-framework-contract.json; then
+            echo "Expected the deliberate failed assertion"
+            exit 1
+          fi
+          python -c "import json; rows=json.load(open('approved-evidence/results.json'))['results']; assert [r['status'] for r in rows] == ['passed','passed','failed']"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.cypress.outputs.name }}
+          path: approved-evidence/results.json
+          if-no-files-found: error
+          retention-days: 3
+      - id: selenium
+        name: Run persisted Selenium scenarios
+        shell: bash
+        env:
+          ORCHESTRATION_DATABASE_URL: postgresql://test:test@localhost:5432/approval_fixture
+          APPROVAL_FRAMEWORK: selenium
+        run: |
+          python -m scripts.approved_framework_fixture
+          if node scripts/approved-framework-batch.mjs approved-framework-contract.json; then
+            echo "Expected the deliberate failed assertion"
+            exit 1
+          fi
+          python -c "import json; rows=json.load(open('approved-evidence/results.json'))['results']; assert [r['status'] for r in rows] == ['passed','passed','failed']"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.selenium.outputs.name }}
           path: approved-evidence/results.json
           if-no-files-found: error
           retention-days: 3
