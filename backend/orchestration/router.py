@@ -2,7 +2,7 @@
 import hmac
 import os
 from uuid import UUID
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from .service import decide, get_run, get_checkpoint, start_run
 from .state import Approval, RunView, StartRun
 from .prd_analysis import AnalysisReport, analyze_prd
@@ -15,9 +15,11 @@ from .code_traceability import CodeTraceabilityReport, map_requirements_to_code
 router = APIRouter(prefix="/api/orchestration", tags=["orchestration"])
 
 
-def require_owner(authorization: str | None = Header(default=None)) -> str:
+def require_owner(authorization: str | None = Header(default=None), request: Request = None) -> str:
     if os.getenv("ENABLE_ORCHESTRATION", "false").lower() != "true":
         raise HTTPException(404, "Orchestration is disabled")
+    if request is not None and request.scope.get("private_demo_authenticated") is True:
+        return "trusted-team"
     expected = os.getenv("ORCHESTRATION_API_TOKEN", "")
     if not expected:
         raise HTTPException(503, "Orchestration authentication is not configured")
@@ -564,3 +566,4 @@ async def approved_framework_batch_report(run_id: UUID, framework: str, revision
         raise HTTPException(422, str(exc)) from None
     observed = sum(report.producer_reported_outcomes[k] for k in ("passed", "failed"))
     return report.model_copy(update={"generated_test_execution_verified": observed == len(contract["scenarios"])})
+
