@@ -24,7 +24,7 @@ async def main():
         else:
             raise RuntimeError("Workspace producer did not complete.")
         if run["conclusion"] != "success":
-            raise RuntimeError("Workspace producer failed.")
+            raise RuntimeError(f"Workspace producer failed: {run['id']}")
         artifacts=await client.get(base+f"/runs/{run['id']}/artifacts")
         artifacts.raise_for_status()
         artifact, = artifacts.json()["artifacts"]
