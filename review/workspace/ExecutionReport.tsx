@@ -47,7 +47,7 @@ export function ExecutionReport({detail,busy,verify}: Props) {
       <p>Run ID <code>{detail.run.id}</code> · Scenario <code>{scenario.scenario_id}</code></p>
       <VerifyForm snapshot={scenario} busy={busy} verify={verify}/>
     </article>)}
-    {detail.reports.map(saved => <article key={saved.receipt.artifact_id}>
+    {detail.reports.map(saved => <article key={saved.scenario_id+'-'+saved.receipt.artifact_id}>
       <h3>{saved.scenario_id} · Saved result</h3><Report report={saved.receipt}/>
     </article>)}
   </section>;

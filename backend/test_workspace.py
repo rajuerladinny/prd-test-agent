@@ -76,3 +76,16 @@ class WorkspaceTests(unittest.TestCase):
             self.assertEqual(response.status_code,200)
             verify.assert_awaited_once()
             self.assertTrue(conn.return_value.__enter__.return_value.execute.called)
+
+    def test_report_conflict_with_another_scenario_is_not_silent(self):
+        run_id = uuid4()
+        receipt = VerifiedArtifactReport(repository="test/repo",revision="a"*40,workflow_id=1,
+            workflow_run_id=2,run_attempt=1,artifact_id=3,artifact_name="test",archive_digest="sha256:"+"b"*64,
+            framework="playwright",orchestration_run_id=run_id,producer_reported_outcomes={"passed":1})
+        with patch("backend.workspace.get_run",return_value=MagicMock(framework="playwright")), \
+             patch("backend.workspace.approved_playwright_report",new_callable=AsyncMock,return_value=receipt), \
+             patch("backend.workspace.storage.connection") as conn:
+            conn.return_value.__enter__.return_value.execute.return_value.fetchone.return_value = None
+            response=self.client.post(f"/api/workspace/runs/{run_id}/scenarios/REQ-001-POSITIVE/approved/"+ "a"*40 +"/report",
+                auth=self.auth,headers=self.origin,json={"workflow_run_id":2,"artifact_id":3})
+            self.assertEqual(response.status_code,409)

@@ -74,11 +74,17 @@ async def verify_and_save(run_id: UUID, scenario_id: str, revision: str, payload
     if not report.artifact_contents_verified:
         raise HTTPException(409, "Artifact verification is incomplete")
     with storage.connection() as conn:
-        conn.execute("""INSERT INTO orchestration_evidence_reports
+        saved = conn.execute("""INSERT INTO orchestration_evidence_reports
                      (run_id,artifact_id,scenario_id,revision,receipt) VALUES (%s,%s,%s,%s,%s::jsonb)
                      ON CONFLICT (run_id,artifact_id) DO UPDATE
                      SET receipt=EXCLUDED.receipt, verified_at=now()
                      WHERE orchestration_evidence_reports.scenario_id=EXCLUDED.scenario_id
-                     AND orchestration_evidence_reports.revision=EXCLUDED.revision""",
-                     (run_id,payload.artifact_id,scenario_id,revision,json.dumps(report.model_dump(mode="json"))))
+                     AND orchestration_evidence_reports.revision=EXCLUDED.revision
+                     RETURNING artifact_id""",
+                     (run_id,payload.artifact_id,scenario_id,revision,
+                      json.dumps(report.model_dump(mode="json")))).fetchone()
+    if saved is None:
+        # The artifact is already saved for another scenario or revision of this run.
+        # Never report success for a receipt that was not stored.
+        raise HTTPException(409, "This artifact is already saved for a different scenario or revision")
     return report
