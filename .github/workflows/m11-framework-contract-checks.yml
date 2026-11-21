@@ -1,0 +1,35 @@
+name: M11 framework contract checks
+on:
+  pull_request:
+    paths:
+      - 'scripts/approved_framework_contract.py'
+      - 'scripts/approved-framework-batch.mjs'
+      - '.github/workflows/approved-framework-batch.yml'
+      - 'scripts/fetch-approved-framework-batch.py'
+      - 'backend/test_approved_framework_contract.py'
+      - 'backend/orchestration/approved_playwright.py'
+      - 'backend/orchestration/router.py'
+      - '.github/workflows/m11-framework-contract-checks.yml'
+  workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r backend/requirements.txt
+      - run: python -m unittest backend.test_approved_framework_contract -v
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --check scripts/approved-framework-batch.mjs
+      - run: python -m py_compile scripts/fetch-approved-framework-batch.py
+
