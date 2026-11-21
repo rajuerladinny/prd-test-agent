@@ -1,17 +1,32 @@
+import logging
 import os
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse, PlainTextResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
+from . import __version__
 from .drafting import DraftRequest, ProviderError, Scenario, criteria, draft_steps
+from .hardening import SecurityHeaders, config_problems, database_reachable, features, warn_on_startup
 from .orchestration.router import router as orchestration_router
+from .orchestration.writeback import router as writeback_router
 from .workspace import router as workspace_router
 
 ROOT = Path(__file__).resolve().parents[1]
 LIMIT = 100_000
-app = FastAPI(title="PRD Test Agent", version="0.3.0")
+logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO").upper(),
+                    format="%(asctime)s %(levelname)s %(name)s %(message)s")
+
+
+@asynccontextmanager
+async def lifespan(_app):
+    warn_on_startup()
+    yield
+
+
+app = FastAPI(title="PRD Test Agent", version=__version__, lifespan=lifespan)
 
 
 class DraftInputGuard:
@@ -56,13 +71,29 @@ app.add_middleware(DraftInputGuard)
 if os.getenv('PRIVATE_DEMO_AUTH', 'false').lower() == 'true':
     from .private_demo_auth import PrivateDemoAuth
     app.add_middleware(PrivateDemoAuth)
+# Added last, so it wraps every other layer and also secures error and sign-in responses.
+app.add_middleware(SecurityHeaders)
 app.include_router(orchestration_router)
+app.include_router(writeback_router)
 app.include_router(workspace_router)
 
 
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+
+@app.get("/ready")
+def ready():
+    """Which features are configured, and whether they can work. Never returns secret values.
+
+    Behind PRIVATE_DEMO_AUTH this needs the demo sign-in; /health stays the public probe.
+    """
+    database = database_reachable()
+    problems = config_problems()
+    body = {"status": "ready" if database is not False else "not_ready", "version": __version__,
+            "features": features(), "database_reachable": database, "configuration_problems": problems}
+    return JSONResponse(body, status_code=200 if database is not False else 503)
 
 
 @app.post("/draft", response_model=list[Scenario])
