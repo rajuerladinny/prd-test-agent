@@ -158,7 +158,7 @@ def read_batch_for_runner(run_id: UUID, scenario_ids: list[str], revision: str):
                              WHERE a.run_id=%s AND a.revision=%s
                                AND a.scenario_id=ANY(%s)
                                AND a.approved_by=r.owner_id AND r.status='approved'
-                               AND r.framework='playwright'""",
+                               AND r.data->>'framework'='playwright'""",
                             (run_id, revision, scenario_ids)).fetchall()
     found = {row["scenario_id"]: row["snapshot"] for row in rows}
     if len(found) != len(scenario_ids):
@@ -193,7 +193,7 @@ def read_framework_batch_for_runner(run_id: UUID, scenario_ids: list[str], revis
                              WHERE a.run_id=%s AND a.revision=%s
                                AND a.scenario_id=ANY(%s)
                                AND a.approved_by=r.owner_id AND r.status='approved'
-                               AND r.framework=%s
+                               AND r.data->>'framework'=%s
                                AND (%s::text IS NULL OR r.owner_id=%s)""",
                             (run_id, revision, scenario_ids, framework, owner, owner)).fetchall()
     found = {row["scenario_id"]: row["snapshot"] for row in rows}
