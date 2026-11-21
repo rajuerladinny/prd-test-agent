@@ -17,6 +17,7 @@ test('private saved workflow persists reviewed scenarios and verified evidence',
     EVIDENCE_WORKFLOW_ID:String(metadata?.workflow_id ?? ''),
     GITHUB_ACTIONS_READ_TOKEN:process.env.GH_TOKEN ?? ''
   }});
+  server.stdout.on('data',chunk=>process.stderr.write(chunk));
   server.stderr.on('data',chunk=>process.stderr.write(chunk));
   t.after(()=>server.kill());
   const until=Date.now()+15000;
@@ -39,7 +40,13 @@ test('private saved workflow persists reviewed scenarios and verified evidence',
   const response=await created;
   assert.equal(response.status(),201);
   const run=await response.json();
-  await page.getByLabel('Decision for REQ-001',{exact:true}).selectOption('approved');
+  try {
+    await page.getByRole('heading',{name:'Review requirements',exact:true}).waitFor();
+    await page.getByLabel('Decision for REQ-001',{exact:true}).selectOption('approved');
+  } catch (error) {
+    console.error('Workspace state:', await page.locator('main').innerText());
+    throw error;
+  }
   await page.getByRole('button',{name:'Save requirement review',exact:true}).click();
   await page.getByRole('button',{name:'Approve run and lock requirement review',exact:true}).click();
   const article=page.locator('article').filter({has:page.getByRole('heading',{name:'REQ-001-POSITIVE',exact:true})}).first();

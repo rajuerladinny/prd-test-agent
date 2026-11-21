@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import type { Decision, RunDetail } from './types';
 
 interface Props {
@@ -8,6 +8,7 @@ interface Props {
   approve: () => void;
 }
 export function RequirementReview({detail,busy,save,approve}: Props) {
+  const formId = useId();
   const [decisions,setDecisions] = useState<Record<string,Decision>>(
     Object.fromEntries(detail.review.map(row => [row.requirement_id,row.review_status])));
   const [reasons,setReasons] = useState<Record<string,string>>({});
@@ -25,13 +26,12 @@ export function RequirementReview({detail,busy,save,approve}: Props) {
       <fieldset disabled={busy || detail.run.status !== 'awaiting_approval'}>
         {detail.requirements.map(row => <article key={row.id}>
           <h3>{row.id} · {row.text}</h3><p>PRD line {row.source_line}</p>
-          <label>Decision for {row.id}
-            <select value={decisions[row.id] ?? 'pending'} onChange={e => setDecisions({...decisions,[row.id]:e.target.value as Decision})}>
+          <label htmlFor={formId+row.id}>Decision for {row.id}</label>
+            <select id={formId+row.id} value={decisions[row.id] ?? 'pending'} onChange={e => setDecisions({...decisions,[row.id]:e.target.value as Decision})}>
               <option value="pending" disabled>Choose a decision</option>
               <option value="approved">Approve</option><option value="needs_clarification">Needs clarification</option>
               <option value="rejected">Reject</option>
             </select>
-          </label>
           {['needs_clarification','rejected'].includes(decisions[row.id]) &&
             <label>Reason for {row.id}<input required maxLength={1000} value={reasons[row.id] ?? ''}
               onChange={e => setReasons({...reasons,[row.id]:e.target.value})}/></label>}
