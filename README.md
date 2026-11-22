@@ -1,4 +1,7 @@
 # PRD Test Agent
+
+**▶ Live demo:** https://prd-test-agent-demo.onrender.com (public and read-only: a sample PRD, the review and approval flow, a recorded test report including a caught regression, and a guided tour. The free server may take about a minute to wake up.)
+
 Requires Node 24, npm, and Python 3.12. From this folder:
 
     python -m pip install -r backend/requirements.txt
