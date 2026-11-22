@@ -13,7 +13,7 @@
     "prestart": "npm run build:ui"
   },
   "dependencies": {
-    "playwright": "1.57.0",
+    "playwright": "1.65.1",
     "cypress": "15.10.0",
     "typescript": "5.9.3",
     "selenium-webdriver": "4.39.0",
