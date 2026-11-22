@@ -37,7 +37,7 @@ jobs:
       - id: execute
         run: CHROMIUM_PATH="$(command -v google-chrome)" node scripts/approved-playwright.mjs approved-contract.json
       - if: always() && steps.execute.outputs.name != ''
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ steps.execute.outputs.name }}
           path: approved-evidence/results.json
