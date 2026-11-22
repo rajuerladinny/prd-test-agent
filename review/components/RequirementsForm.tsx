@@ -24,7 +24,7 @@ export function RequirementsForm(props: Props) {
         }} />
       </label>
     </div>
-    <label>Requirements
+    <label data-tour="requirements">Requirements
       <textarea rows={6} value={props.prd} onChange={event => props.onRequirements(event.target.value)} />
     </label>
     <label>Feature paths and test IDs

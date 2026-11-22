@@ -1,17 +1,16 @@
 services:
+  # Public, read-only demo: sample PRD, review and approval flow, recorded test report
+  # and a guided tour. No login, no model calls, no saved workspace or orchestration.
+  # For the password-protected private demo, see docs/PRIVATE_RENDER_DEMO.md.
   - type: web
-    name: prd-test-agent-private-demo
+    name: prd-test-agent-demo
     runtime: docker
     plan: free
     healthCheckPath: /health
     envVars:
-      - key: PRIVATE_DEMO_AUTH
+      - key: PUBLIC_DEMO
         value: "true"
-      - key: DEMO_USERNAME
-        sync: false
-      - key: DEMO_PASSWORD
-        sync: false
-      - key: REVIEW_ORIGIN
-        sync: false
+      - key: PRIVATE_DEMO_AUTH
+        value: "false"
       - key: ENABLE_ORCHESTRATION
         value: "false"

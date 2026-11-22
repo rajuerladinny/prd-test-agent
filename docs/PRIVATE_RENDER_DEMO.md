@@ -1,5 +1,7 @@
 # Private Render demo deployment
 
+> **Note:** `render.yaml` now deploys the **public, read-only demo** (`PUBLIC_DEMO=true`). To run this password-protected private demo instead, set `PUBLIC_DEMO=false` and `PRIVATE_DEMO_AUTH=true` on the service and add the credentials below. The two modes cannot be enabled together.
+
 This branch adds an opt-in HTTP Basic authentication gate for the React UI and all API endpoints except the minimal `/health` probe. No password is committed to Git.
 
 ## Deploy

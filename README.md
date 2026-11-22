@@ -1,5 +1,7 @@
 # PRD Test Agent
 
+**▶ Live demo:** https://prd-test-agent-demo.onrender.com (public and read-only: a sample PRD, the review and approval flow, a recorded test report including a caught regression, and a guided tour. The free server may take about a minute to wake up.)
+
 [![PRD feature tests](https://github.com/rajuerladinny/prd-test-agent/actions/workflows/feature-tests.yml/badge.svg)](https://github.com/rajuerladinny/prd-test-agent/actions/workflows/feature-tests.yml)
 [![Orchestration checks](https://github.com/rajuerladinny/prd-test-agent/actions/workflows/orchestration.yml/badge.svg)](https://github.com/rajuerladinny/prd-test-agent/actions/workflows/orchestration.yml)
 [![Connected workspace](https://github.com/rajuerladinny/prd-test-agent/actions/workflows/workspace-checks.yml/badge.svg)](https://github.com/rajuerladinny/prd-test-agent/actions/workflows/workspace-checks.yml)
@@ -239,3 +241,4 @@ Dependabot proposes dependency updates monthly. The code layout is described in 
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). Every change goes through a pull request with passing CI; nothing is merged automatically. Release notes are in [CHANGELOG.md](CHANGELOG.md).
+

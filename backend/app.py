@@ -1,13 +1,14 @@
+import html
 import logging
 import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import __version__
+from . import __version__, public_demo
 from .drafting import DraftRequest, ProviderError, Scenario, criteria, draft_steps
 from .hardening import SecurityHeaders, config_problems, database_reachable, features, warn_on_startup
 from .orchestration.router import router as orchestration_router
@@ -43,7 +44,8 @@ class DraftInputGuard:
             await self.app(scope, receive, send)
             return
         headers = dict(scope["headers"])
-        allowed = os.getenv("REVIEW_ORIGIN", "http://127.0.0.1:4173").encode()
+        allowed = (os.getenv("REVIEW_ORIGIN") or os.getenv("RENDER_EXTERNAL_URL")
+                   or "http://127.0.0.1:4173").rstrip("/").encode()
         if headers.get(b"origin") != allowed:
             await PlainTextResponse("Open the configured review page.", 403)(scope, receive, send)
             return
@@ -71,6 +73,8 @@ class DraftInputGuard:
 
 
 app.add_middleware(DraftInputGuard)
+app.add_middleware(public_demo.PublicDemoGuard)
+public_demo.validate()
 
 if os.getenv('PRIVATE_DEMO_AUTH', 'false').lower() == 'true':
     from .private_demo_auth import PrivateDemoAuth
@@ -106,6 +110,8 @@ async def draft(payload: DraftRequest):
         rows = criteria(payload.prd)
     except ValueError as error:
         raise HTTPException(422, str(error)) from error
+    if public_demo.enabled():
+        return [Scenario(text=text, steps=[]) for text in rows]
     try:
         steps = await draft_steps(rows, payload.context)
     except ProviderError as error:
@@ -123,5 +129,27 @@ def demo_plan():
     return FileResponse(ROOT / "examples/plan.json", media_type="application/json")
 
 
+@app.get("/api/demo")
+def demo_info():
+    return {"public_demo": public_demo.enabled()}
+
+
+@app.get("/sample-report.json")
+def sample_report():
+    return FileResponse(ROOT / "examples/sample-report.json", media_type="application/json")
+
+
+def public_base_url(request: Request) -> str:
+    base = os.getenv("REVIEW_ORIGIN") or os.getenv("RENDER_EXTERNAL_URL") or str(request.base_url)
+    return base.rstrip("/")
+
+
+@app.get("/", response_class=HTMLResponse, include_in_schema=False)
+def index(request: Request):
+    page = (ROOT / "dist/review/index.html").read_text(encoding="utf-8")
+    return page.replace("__BASE_URL__", html.escape(public_base_url(request), quote=True))
+
+
 app.mount("/", StaticFiles(directory=ROOT / "dist/review", html=True, check_dir=False), name="review")
+
 
