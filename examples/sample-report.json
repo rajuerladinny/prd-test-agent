@@ -1,0 +1,49 @@
+{
+  "note": "Recorded Playwright runs of examples/feature.md with examples/plan.json against demo/index.html (Microsoft Edge via CHROMIUM_PATH). The regression run removed the sessionStorage.setItem line, as described in the README.",
+  "runs": [
+    {
+      "title": "✅ Feature works",
+      "framework": "Playwright",
+      "summary": "2 of 2 acceptance criteria passed.",
+      "results": [
+        {
+          "id": "AC-1",
+          "requirement": "After cancelling a pending order, the status reads Cancelled even after refreshing.",
+          "status": "Passed",
+          "test": "AC-1.spec.ts",
+          "code": "import type { Page } from \"playwright\";\nimport { assertText } from \"../../scripts/assertions.mjs\";\nexport async function run(page: Page) {\n  await page.goto(\"/\");\n  await page.getByTestId(\"cancel\").click();\n  await page.reload();\n  await assertText(page.getByTestId(\"status\"), \"Cancelled\");\n}\n"
+        },
+        {
+          "id": "AC-2",
+          "requirement": "A dispatched order displays Dispatched and offers no Cancel button.",
+          "status": "Passed",
+          "test": "AC-2.spec.ts",
+          "code": "import type { Page } from \"playwright\";\nimport { assertText } from \"../../scripts/assertions.mjs\";\nexport async function run(page: Page) {\n  await page.goto(\"/?state=shipped\");\n  await assertText(page.getByTestId(\"status\"), \"Dispatched\");\n  await page.getByTestId(\"cancel\").waitFor({state:\"hidden\"});\n}\n"
+        }
+      ]
+    },
+    {
+      "title": "🐞 Regression caught",
+      "framework": "Playwright",
+      "summary": "1 of 2 failed: the cancelled status was lost after a page refresh. The check fails before the change can be merged.",
+      "results": [
+        {
+          "id": "AC-1",
+          "requirement": "After cancelling a pending order, the status reads Cancelled even after refreshing.",
+          "status": "Failed",
+          "test": "AC-1.spec.ts",
+          "detail": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'Pending'\n- 'Cancelled'\n",
+          "screenshot": "/sample/AC-1-regression.png",
+          "code": "import type { Page } from \"playwright\";\nimport { assertText } from \"../../scripts/assertions.mjs\";\nexport async function run(page: Page) {\n  await page.goto(\"/\");\n  await page.getByTestId(\"cancel\").click();\n  await page.reload();\n  await assertText(page.getByTestId(\"status\"), \"Cancelled\");\n}\n"
+        },
+        {
+          "id": "AC-2",
+          "requirement": "A dispatched order displays Dispatched and offers no Cancel button.",
+          "status": "Passed",
+          "test": "AC-2.spec.ts",
+          "code": "import type { Page } from \"playwright\";\nimport { assertText } from \"../../scripts/assertions.mjs\";\nexport async function run(page: Page) {\n  await page.goto(\"/?state=shipped\");\n  await assertText(page.getByTestId(\"status\"), \"Dispatched\");\n  await page.getByTestId(\"cancel\").waitFor({state:\"hidden\"});\n}\n"
+        }
+      ]
+    }
+  ]
+}
