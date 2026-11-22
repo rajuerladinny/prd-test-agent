@@ -17,4 +17,4 @@ COPY --from=ui /build/dist/review dist/review
 USER 10001:10001
 EXPOSE 4173
 HEALTHCHECK --interval=30s --timeout=5s CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:4173/health',timeout=3)"
-CMD ["python","-m","uvicorn","backend.app:app","--host","0.0.0.0","--port","4173"]
+CMD ["python","-m","uvicorn","backend.app:app","--host","0.0.0.0","--port","4173","--no-server-header"]

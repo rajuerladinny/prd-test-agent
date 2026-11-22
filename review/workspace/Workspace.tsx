@@ -6,6 +6,7 @@ import type { Run, RunDetail, Snapshot } from './types';
 import { RequirementReview } from './RequirementReview';
 import { ScenarioApproval } from './ScenarioApproval';
 import { ExecutionReport } from './ExecutionReport';
+import { Writeback } from './Writeback';
 
 export function Workspace() {
   const [enabled,setEnabled] = useState<boolean>();
@@ -110,6 +111,8 @@ export function Workspace() {
         {detail.scenarios.map(scenario=><ScenarioApproval key={detail.run.id+scenario.scenario_id} scenario={scenario} busy={busy} save={saveScenario}/>)}
       </section>}
       <ExecutionReport detail={detail} busy={busy} verify={verify}/>
+      {detail.run.status==='approved' && detail.approvals.length>0 &&
+        <Writeback key={detail.run.id+generation} detail={detail} busy={busy} perform={perform}/>}
     </>}
   </div>;
 }

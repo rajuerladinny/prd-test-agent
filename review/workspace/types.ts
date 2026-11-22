@@ -55,3 +55,25 @@ export interface RunDetail {
   approvals: SavedApproval[];
   reports: SavedReport[];
 }
+export interface WritebackBundle {
+  run_id: string;
+  repository: string;
+  framework: string;
+  head_branch: string;
+  bundle_digest: string;
+  files: {path: string; content: string}[];
+  approved_requirements: number;
+  approved_scenarios: number;
+  verified_reports: number;
+}
+export interface WritebackRecord {
+  bundle_digest: string;
+  repository: string;
+  base_branch: string;
+  head_branch: string;
+  status: 'approved' | 'creating' | 'opened' | 'failed';
+  approved_at: string;
+  pull_request_number: number | null;
+  pull_request_url: string | null;
+  error: string | null;
+}

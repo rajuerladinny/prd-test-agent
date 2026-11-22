@@ -1,7 +1,9 @@
 name: Private workspace producer
 on:
+  # Every push: the connected check on a pull request waits for this run on the same commit.
+  # A path filter here only sees the pushed commit, so a later commit outside these paths
+  # left the check waiting until it timed out.
   push:
-    paths: ['review/**', 'backend/workspace.py', 'backend/private_demo_auth.py', 'backend/orchestration/router.py', 'backend/setup_workspace.py', 'backend/orchestration/migrations/**', 'scripts/workspace*', '.github/workflows/workspace-*.yml']
 permissions:
   contents: read
 jobs:

@@ -1,19 +1,37 @@
 import html
+import logging
 import os
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import public_demo
+from . import __version__, public_demo
 from .drafting import DraftRequest, ProviderError, Scenario, criteria, draft_steps
+from .hardening import SecurityHeaders, config_problems, database_reachable, features, warn_on_startup
 from .orchestration.router import router as orchestration_router
+from .orchestration.writeback import router as writeback_router
 from .workspace import router as workspace_router
 
 ROOT = Path(__file__).resolve().parents[1]
 LIMIT = 100_000
-app = FastAPI(title="PRD Test Agent", version="0.3.0")
+logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO").upper(),
+                    format="%(asctime)s %(levelname)s %(name)s %(message)s")
+# httpx logs every request URL at INFO. GitHub artifact downloads redirect to signed
+# URLs whose query string is a credential, so those URLs must never reach the logs.
+for noisy in ("httpx", "httpcore"):
+    logging.getLogger(noisy).setLevel(logging.WARNING)
+
+
+@asynccontextmanager
+async def lifespan(_app):
+    warn_on_startup()
+    yield
+
+
+app = FastAPI(title="PRD Test Agent", version=__version__, lifespan=lifespan)
 
 
 class DraftInputGuard:
@@ -26,7 +44,6 @@ class DraftInputGuard:
             await self.app(scope, receive, send)
             return
         headers = dict(scope["headers"])
-        # Render sets RENDER_EXTERNAL_URL to the service's public origin.
         allowed = (os.getenv("REVIEW_ORIGIN") or os.getenv("RENDER_EXTERNAL_URL")
                    or "http://127.0.0.1:4173").rstrip("/").encode()
         if headers.get(b"origin") != allowed:
@@ -57,18 +74,34 @@ class DraftInputGuard:
 
 app.add_middleware(DraftInputGuard)
 app.add_middleware(public_demo.PublicDemoGuard)
-
 public_demo.validate()
+
 if os.getenv('PRIVATE_DEMO_AUTH', 'false').lower() == 'true':
     from .private_demo_auth import PrivateDemoAuth
     app.add_middleware(PrivateDemoAuth)
+# Added last, so it wraps every other layer and also secures error and sign-in responses.
+app.add_middleware(SecurityHeaders)
 app.include_router(orchestration_router)
+app.include_router(writeback_router)
 app.include_router(workspace_router)
 
 
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+
+@app.get("/ready")
+def ready():
+    """Which features are configured, and whether they can work. Never returns secret values.
+
+    Behind PRIVATE_DEMO_AUTH this needs the demo sign-in; /health stays the public probe.
+    """
+    database = database_reachable()
+    problems = config_problems()
+    body = {"status": "ready" if database is not False else "not_ready", "version": __version__,
+            "features": features(), "database_reachable": database, "configuration_problems": problems}
+    return JSONResponse(body, status_code=200 if database is not False else 503)
 
 
 @app.post("/draft", response_model=list[Scenario])
@@ -78,7 +111,6 @@ async def draft(payload: DraftRequest):
     except ValueError as error:
         raise HTTPException(422, str(error)) from error
     if public_demo.enabled():
-        # Public visitors never trigger model calls; scenarios start empty for review.
         return [Scenario(text=text, steps=[]) for text in rows]
     try:
         steps = await draft_steps(rows, payload.context)
@@ -104,7 +136,6 @@ def demo_info():
 
 @app.get("/sample-report.json")
 def sample_report():
-    # Recorded Playwright runs of the bundled example: one passing, one catching a regression.
     return FileResponse(ROOT / "examples/sample-report.json", media_type="application/json")
 
 
@@ -120,4 +151,5 @@ def index(request: Request):
 
 
 app.mount("/", StaticFiles(directory=ROOT / "dist/review", html=True, check_dir=False), name="review")
+
 
