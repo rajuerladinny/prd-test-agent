@@ -27,9 +27,27 @@ for noisy in ("httpx", "httpcore"):
     logging.getLogger(noisy).setLevel(logging.WARNING)
 
 
+def setup_workspace_on_start() -> None:
+    """Apply the (idempotent) workspace migrations at startup.
+
+    Hosts such as Render's free plan have no shell for running setup by hand.
+    Turn off with WORKSPACE_AUTO_SETUP=false. A failure is logged, never fatal:
+    /ready then reports the database problem.
+    """
+    if (os.getenv("ENABLE_ORCHESTRATION", "false").lower() != "true" or not os.getenv("ORCHESTRATION_DATABASE_URL")
+            or os.getenv("WORKSPACE_AUTO_SETUP", "true").lower() == "false"):
+        return
+    try:
+        from .setup_workspace import setup
+        setup()
+    except Exception as exc:  # never log the connection string or error text, which may contain it
+        logging.getLogger("prd_test_agent").warning("Workspace setup at startup failed: %s", type(exc).__name__)
+
+
 @asynccontextmanager
 async def lifespan(_app):
     warn_on_startup()
+    setup_workspace_on_start()
     yield
 
 

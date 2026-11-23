@@ -50,7 +50,7 @@ Then generate a **client secret** and a **private key** (.pem).
 
 Connect GitHub needs the saved workspace (`ENABLE_ORCHESTRATION`, PostgreSQL) and browser
 sign-in (`PRIVATE_DEMO_AUTH`), because GitHub sends the person back to a signed-in page.
-Apply the new migration with `python -m backend.setup_workspace`. `GET /ready` lists any
+The workspace tables (including migration 006) are created automatically when the server starts; set `WORKSPACE_AUTO_SETUP=false` to run `python -m backend.setup_workspace` yourself instead. `GET /ready` lists any
 missing setting by name.
 
 `WRITEBACK_GITHUB_TOKEN` and `WRITEBACK_REPOSITORIES` keep working for repositories that are
