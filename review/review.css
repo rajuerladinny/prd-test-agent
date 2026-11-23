@@ -255,3 +255,27 @@ output:empty { margin: 0; }
 @media (prefers-reduced-motion: reduce) {
   .tour-spot { transition: none; }
 }
+
+/* Saved run history and requirement evidence */
+.history-heading { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap; }
+.history-heading p { margin-bottom:12px; color:var(--muted); font-size:12px; }
+.history-filters { display:grid; grid-template-columns:2fr 1fr 1fr; gap:14px; }
+.history-filters > label { min-width:0; }
+.history-row { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:5px 0; }
+.history-row strong { font-size:13px; overflow-wrap:anywhere; }
+.run-history button[aria-pressed=true] { background:#edf4ed; border-color:#8bab96; }
+.traceability-scroll { overflow-x:auto; margin:18px 0; }
+.traceability-table { width:100%; min-width:680px; border-collapse:collapse; table-layout:fixed; font-size:12px; }
+.traceability-table th, .traceability-table td { text-align:left; vertical-align:top; padding:14px 12px; border-bottom:1px solid var(--line); overflow-wrap:anywhere; line-height:1.6; }
+.traceability-table thead { background:#f3f7f3; }
+.traceability-table th:first-child { width:32%; }
+.traceability-table td:nth-child(2) { width:13%; }
+.traceability-table tbody th { font-weight:400; }
+.traceability-table p { margin:6px 0; }
+.traceability-table li { margin-bottom:12px; }
+.traceability-table li span, .traceability-table li code { display:block; }
+.traceability-table summary { cursor:pointer; color:var(--accent); }
+@media(max-width:650px) {
+  .history-filters { grid-template-columns:1fr; gap:0; }
+  .history-heading button { width:100%; }
+}

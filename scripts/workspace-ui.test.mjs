@@ -47,6 +47,11 @@ test('private saved workflow persists reviewed scenarios and verified evidence',
     console.error('Workspace state:', await page.locator('main').innerText());
     throw error;
   }
+  await page.getByLabel('Search saved runs',{exact:true}).fill(run.id);
+  assert.equal(await page.locator('.run-history li').count(),1);
+  await page.getByLabel('Search saved runs',{exact:true}).fill('no-matching-run');
+  assert.equal(await page.locator('.run-history li').count(),0);
+  await page.getByLabel('Search saved runs',{exact:true}).fill('');
   await page.getByRole('button',{name:'Save requirement review',exact:true}).click();
   await page.getByRole('button',{name:'Approve run and lock requirement review',exact:true}).click();
   const article=page.locator('article').filter({has:page.getByRole('heading',{name:'REQ-001-POSITIVE',exact:true})}).first();
@@ -62,6 +67,13 @@ test('private saved workflow persists reviewed scenarios and verified evidence',
   await article.getByLabel('Action for step 2',{exact:true}).selectOption('reload');
   await article.getByRole('button',{name:'Approve and save scenario',exact:true}).click();
   await page.getByText('Run this single scenario in GitHub Actions at the approved commit, then enter its run and artifact IDs.',{exact:true}).waitFor();
+  const traceDownload=page.waitForEvent('download');
+  await page.getByRole('button',{name:'Download traceability',exact:true}).click();
+  const trace=JSON.parse(await readFile(await (await traceDownload).path(),'utf8'));
+  assert.equal(trace.run_id,run.id);
+  assert.equal(trace.rows[0].review,'approved');
+  assert.equal(trace.rows[0].approvals.length,1);
+  assert.deepEqual(trace.rows[0].receipts,[]);
   const exported=await fetch('http://127.0.0.1:4173/api/orchestration/runs/'+run.id+'/playwright/REQ-001-POSITIVE/approved/'+revision,
     {headers:{Authorization:'Bearer ci-runner-service'}});
   assert.equal(exported.status,200);
