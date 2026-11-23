@@ -18,7 +18,7 @@ Running npm test alone uses the included reviewed demo plan. The runner starts t
 ## Try your own requirements
 Save a Markdown PRD with unique single-line bullets under a “## Acceptance criteria” heading. Upload this file and supply feature paths and data-testid values. Draft plan creates one editable scenario per bullet. Without model credentials the step lists start empty. For assisted drafting, set OPENAI_API_KEY and OPENAI_MODEL in the server environment before starting. Clicking Draft plan then sends the acceptance criteria and supplied UI context to OpenAI. Verify the proposed steps before approving.
 
-The editor accepts JSON step arrays, for example:
+Use the visual editor to add, edit, reorder or remove test steps, then approve each scenario. Search the scenario list or filter it by review status. Editing steps clears the approval. The Advanced JSON view still accepts step arrays, for example:
 ```json
 [["open","/orders/123"],["click","cancel"],["reload"],["text","status","Cancelled"]]
 ```
@@ -61,3 +61,6 @@ The review UI uses React 19, strict TypeScript, and Vite. Run npm start to build
 FastAPI serves the React build, the drafting endpoint, and GET /health. Python owns the review API. The Playwright, Cypress and Selenium runners remain in Node for GitHub Actions. Use a Python virtual environment for the server. Run python -m unittest backend.test_app to verify the API independently.
 
 To build the deployable review service, run docker build -t prd-review . and docker run --rm -p 127.0.0.1:4173:4173 prd-review. Set REVIEW_ORIGIN to the exact browser origin when using a different address. Supply optional model credentials only to the runtime. This deployment is for a single trusted team behind access control. Tenant accounts and user-specific GitHub App authentication are pending.
+
+
+For the responsive review workspace and visual editor behavior, see [M14 visual workspace](M14_VISUAL_WORKSPACE.md).

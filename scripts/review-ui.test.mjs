@@ -1,13 +1,14 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
+import {once} from 'node:events';
 import {setTimeout as delay} from 'node:timers/promises';
 import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
 
 test('upload, draft, review, edit and download a framework-specific plan', {timeout:60000}, async t => {
   const server = spawn('python', ['-m','uvicorn','backend.app:app','--port','4173'], {env:{...process.env,OPENAI_API_KEY:''}});
-  t.after(() => server.kill());
+  t.after(async()=>{if(server.exitCode===null){server.kill();await once(server,'exit');}});
   const deadline = Date.now() + 15000;
   while (true) {
     if (server.exitCode !== null || Date.now() >= deadline) throw Error('FastAPI failed to start.');
@@ -21,19 +22,75 @@ test('upload, draft, review, edit and download a framework-specific plan', {time
   await page.getByLabel('Upload Markdown PRD').setInputFiles('examples/feature.md');
   await page.getByRole('button',{name:'Draft plan'}).click();
   await page.getByRole('heading',{name:'Review scenarios'}).waitFor();
-  assert.equal(await page.getByLabel('Test steps',{exact:true}).first().inputValue(),'[]');
+  await page.getByText('Add the actions and checks this scenario needs.',{exact:true}).waitFor();
   await page.getByRole('button',{name:'Load demo'}).click();
-  await page.waitForFunction(() => document.querySelector('article textarea')?.value.includes('reload'));
+  await page.getByLabel('Expected text for step 4',{exact:true}).waitFor();
   const box = page.getByRole('checkbox').first();
   await box.check();
-  const steps = page.getByLabel('Test steps',{exact:true}).first();
-  await steps.fill((await steps.inputValue()) + ' ');
+  const target = page.getByLabel('Target for step 2',{exact:true});
+  await target.fill('updated-cancel');
   assert.equal(await box.isChecked(),false);
+  await target.fill('cancel');
+  await page.getByRole('button',{name:'Add step',exact:false}).click();
+  await page.getByLabel('Action for step 5',{exact:true}).selectOption('reload');
+  await box.click();
+  assert.equal(await box.isChecked(),false);
+  await page.getByRole('button',{name:'Remove step 5',exact:true}).click();
+  await page.getByRole('button',{name:'Move step 2 down',exact:true}).click();
+  assert.equal(await page.getByLabel('Action for step 2',{exact:true}).inputValue(),'reload');
+  await page.getByRole('button',{name:'Move step 3 up',exact:true}).click();
+  assert.equal(await page.getByLabel('Target for step 2',{exact:true}).inputValue(),'cancel');
+  await page.getByRole('button',{name:'Advanced JSON',exact:true}).click();
+  const steps=page.getByLabel('Test steps',{exact:true});
+  const source=await steps.inputValue();
+  assert.equal(JSON.parse(source).length,4);
+  await steps.fill('[]');
+  await box.click();
+  assert.equal(await box.isChecked(),false);
+  await steps.fill(source);
+  await page.getByRole('button',{name:'Visual editor',exact:true}).click();
   await box.check();
+  await page.getByLabel('Review status',{exact:true}).selectOption('approved');
+  assert.equal(await page.locator('.scenario-table tbody tr').count(),1);
+  await page.getByLabel('Review status',{exact:true}).selectOption('all');
+  await page.getByLabel('Search scenarios',{exact:true}).fill('dispatched');
+  assert.equal(await page.locator('.scenario-table tbody tr').count(),1);
+  await page.getByLabel('Search scenarios',{exact:true}).fill('');
+  await page.setViewportSize({width:390,height:844});
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
+  await page.setViewportSize({width:1440,height:1000});
   await page.getByLabel('Test framework').selectOption('selenium');
   const downloaded = page.waitForEvent('download');
   await page.getByRole('button',{name:'Download reviewed plan'}).click();
   const plan = JSON.parse(await readFile(await (await downloaded).path(),'utf8'));
   assert.equal(plan.framework,'selenium');
   assert.deepEqual(plan.requirements.map(r => r.approved),[true,false]);
+});
+
+
+test('public demo preserves the guided tour and recorded regression evidence', {timeout:60000}, async t=>{
+  const server=spawn('python',['-m','uvicorn','backend.app:app','--port','4173'],{env:{...process.env,PUBLIC_DEMO:'true',PRIVATE_DEMO_AUTH:'false',OPENAI_API_KEY:''}});
+  t.after(async()=>{if(server.exitCode===null){server.kill();await once(server,'exit');}});
+  const deadline=Date.now()+15000;
+  while(true){
+    if(server.exitCode!==null||Date.now()>deadline) throw Error('Public demo failed to start.');
+    try{if((await fetch('http://127.0.0.1:4173/health')).ok)break;}catch{}
+    await delay(100);
+  }
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined});
+  t.after(()=>browser.close());
+  const page=await browser.newPage();
+  await page.addInitScript(()=>localStorage.setItem('tourSeen:prd-demo','1'));
+  await page.goto('http://127.0.0.1:4173');
+  await page.getByLabel('Expected text for step 4',{exact:true}).waitFor();
+  assert.equal(await page.getByRole('button',{name:'Saved workspace',exact:true}).count(),0);
+  await page.getByRole('button',{name:'Take the tour',exact:true}).first().click();
+  await page.locator('.tour-tip').waitFor();
+  await page.getByRole('button',{name:'Skip',exact:true}).click();
+  await page.getByRole('button',{name:/Regression caught/}).click();
+  const screenshot=page.getByAltText('Failure screenshot for AC-1');
+  await screenshot.scrollIntoViewIfNeeded();
+  await page.waitForFunction(()=>{const img=document.querySelector('.report img');return img?.complete&&img.naturalWidth>0;});
+  assert.match(await page.getByLabel('Sample test report').innerText(),/Failed/);
+  assert.equal((await page.request.get('http://127.0.0.1:4173/api/workspace/runs')).status(),404);
 });

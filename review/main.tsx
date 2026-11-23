@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Workspace } from './workspace/Workspace';
 import { createRoot } from 'react-dom/client';
+import { Workspace } from './workspace/Workspace';
 import { RequirementsForm } from './components/RequirementsForm';
-import { ScenarioEditor } from './components/ScenarioEditor';
+import { ScenarioReview } from './components/ScenarioReview';
 import { SampleReport } from './components/SampleReport';
 import { useReviewPlan } from './useReviewPlan';
 import { startTour, tourSeen, type TourStep } from './tour';
@@ -12,61 +12,89 @@ const TOUR: TourStep[] = [
   { title: 'Welcome to the PRD Test Agent 👋', text: 'It turns a product requirements document (PRD) into browser tests. A person reviews and approves every test before anything runs. This short tour shows you how.' },
   { selectors: ['[data-tour="requirements"]'], title: '1. Start from the requirements', text: 'The sample PRD is loaded: an order-cancellation feature with two acceptance criteria. Upload your own Markdown PRD here, or edit this one.' },
   { selectors: ['[data-tour="framework"]'], title: '2. Choose the test framework', text: 'The same reviewed plan can run in Playwright, Cypress or Selenium.' },
-  { selectors: ['[data-tour="scenario"]'], title: '3. Review each scenario', text: 'Every acceptance criterion becomes a scenario with editable test steps: open a page, click, reload, check the text. With an AI key configured, the steps are drafted for you.' },
+  { selectors: ['[data-tour="scenario"]'], title: '3. Review each scenario', text: 'Select a requirement to review its scenario. Add, edit and reorder actions with the visual step editor. Advanced JSON is available when you need it.' },
   { selectors: ['[data-tour="approve"]'], title: '4. Approve before anything runs', text: 'Nothing executes until a person ticks Approve. Invalid steps are rejected, so a bad draft can\'t slip through.' },
   { selectors: ['[data-tour="download"]'], title: '5. Download the reviewed plan', text: 'The approved plan is committed with the feature and run in CI, for example as a GitHub Actions check on every pull request.' },
   { selectors: ['[data-tour="report"]'], title: '6. See the test report', text: 'Real recorded runs of this plan: one where the feature works, and one where a regression is caught, with the failing check and a screenshot.' },
 ];
 
 function App() {
-  const plan = useReviewPlan();
-  const [tab,setTab] = useState('draft');
-  const [publicDemo, setPublicDemo] = useState(false);
-  useEffect(() => {
-    fetch('/api/demo').then(r => r.ok ? r.json() : {public_demo: false}).then(info => {
-      if (!info.public_demo) return;
-      setPublicDemo(true);
-      void plan.load('demo');
-    }).catch(() => undefined);
-    // Runs once on start; plan.load is stable enough for this one-time demo bootstrap.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  useEffect(() => {
-    if (publicDemo && plan.rows.length && !tourSeen('prd-demo')) {
-      const timer = setTimeout(() => startTour('prd-demo', TOUR), 900);
-      return () => clearTimeout(timer);
+  const plan=useReviewPlan();
+  const [tab,setTab]=useState('draft');
+  const [publicDemo,setPublicDemo]=useState(false);
+  useEffect(()=>{
+    let live=true;
+    fetch('/api/demo').then(response=>response.ok?response.json():{public_demo:false}).then(info=>{
+      if(live&&info.public_demo){setPublicDemo(true);void plan.load('demo');}
+    }).catch(()=>undefined);
+    return ()=>{live=false;};
+  },[]);
+  useEffect(()=>{
+    if(publicDemo&&plan.rows.length&&!tourSeen('prd-demo')){
+      const timer=setTimeout(()=>startTour('prd-demo',TOUR),900);
+      return ()=>clearTimeout(timer);
     }
-  }, [publicDemo, plan.rows.length]);
-  return <>
-    {publicDemo && <div className="demo-bar" role="note">
-      <span><b>Live demo</b><span className="long"> · sample PRD and recorded results · nothing you enter is stored or sent to an AI service</span></span>
-      <button type="button" onClick={() => startTour('prd-demo', TOUR)}>Take the tour</button>
-    </div>}
-    <main>
-    <header>
-      <h1>Feature test review</h1>
-      <button disabled={plan.busy} onClick={() => void plan.load('demo')}>Load demo</button>
-    </header>
-    {!publicDemo && <nav aria-label="Review mode">
-      <button aria-pressed={tab==='draft'} onClick={()=>setTab('draft')}>Quick draft</button>
-      <button aria-pressed={tab==='saved'} onClick={()=>setTab('saved')}>Saved workspace</button>
-    </nav>}
-    {tab==='saved' && !publicDemo ? <Workspace/> : <>
-    <RequirementsForm framework={plan.framework} prd={plan.prd} context={plan.context} busy={plan.busy}
-      onFramework={plan.setFramework} onFile={file => void plan.load(file)} onRequirements={plan.changeRequirements}
-      onContext={plan.changeContext} onDraft={() => void plan.load('draft')} />
-    {plan.rows.length > 0 && <section aria-label="Scenario review">
-      <h2>Review scenarios</h2>
-      <p>{plan.rows.filter(row => row.approved).length} of {plan.rows.length} approved</p>
-      {plan.rows.map((row, index) => <ScenarioEditor key={row.text} scenario={row} first={index === 0}
-        onEdit={source => plan.edit(index, source)} onApproval={checked => plan.approve(index, checked)} />)}
-      <button className="primary" data-tour="download" onClick={plan.save}>Download reviewed plan</button>
-    </section>}
-    <output role="status">{plan.notice}</output>
-    {publicDemo && <SampleReport />}
-    </>}
-    </main>
-  </>;
+  },[publicDemo,plan.rows.length]);
+  const approved=plan.rows.filter(row=>row.approved).length;
+  const ready=plan.rows.length>0&&approved===plan.rows.length;
+  return <div className="app-shell">
+    <aside className="sidebar" aria-label="Workspace navigation">
+      <a className="brand" href="#designer" onClick={()=>setTab('draft')}>
+        <span className="brand-mark" aria-hidden="true">✓</span><span>PRD Test Agent<small>Test workspace</small></span>
+      </a>
+      <div className="sidebar-group">
+        <span className="nav-label">WORKSPACE</span>
+        <button className={tab==='draft'?'nav-item active':'nav-item'} onClick={()=>setTab('draft')}><span aria-hidden="true">◫</span>Test design</button>
+        {!publicDemo&&<button className={tab==='saved'?'nav-item active':'nav-item'} onClick={()=>setTab('saved')}><span aria-hidden="true">▤</span>Saved workspace</button>}
+        {publicDemo&&<a className="nav-item" href="#recorded-runs" onClick={()=>setTab('draft')}><span aria-hidden="true">◷</span>Recorded runs</a>}
+      </div>
+      <div className="sidebar-note">
+        <strong>{publicDemo?'Public demo':'Review before execution'}</strong>
+        <p>{publicDemo?'Explore sample requirements and recorded results.':'Review the exact steps and assertions before approving a test.'}</p>
+        {publicDemo&&<button className="text-button" onClick={()=>startTour('prd-demo',TOUR)}>Take the tour ↗</button>}
+      </div>
+      <div className="sidebar-footer">Review · Approve · Export</div>
+    </aside>
+    <div className="app-content">
+      <div className="topbar"><span>Workspace <span aria-hidden="true">/</span> {tab==='draft'?'Test design':'Saved runs'}</span>
+        <span className="environment-label"><i aria-hidden="true"/>{publicDemo?'Public demo':'Review workspace'}</span>
+      </div>
+      <main id="designer">
+        <header className="page-heading">
+          <div><p className="eyebrow">PRD TEST AGENT</p><h1>{tab==='draft'?'Design tests with confidence.':'Your saved test workspace.'}</h1>
+            <p className="page-description">{tab==='draft'?'Turn acceptance criteria into a reviewed automation plan.':'Resume reviews, approve scenarios and inspect verified evidence.'}</p>
+          </div>
+          {tab==='draft'&&<button className="secondary" disabled={plan.busy} onClick={()=>void plan.load('demo')}>Load demo <span aria-hidden="true">↗</span></button>}
+        </header>
+        {publicDemo&&<div className="demo-notice" role="note"><span className="status neutral">Demo mode</span>
+          <span>Sample PRD and recorded results. Your inputs stay in this session.</span>
+          <button className="text-button" onClick={()=>startTour('prd-demo',TOUR)}>Take the tour</button>
+        </div>}
+        {tab==='saved'&&!publicDemo?<Workspace/>:<>
+          <div className="design-overview" aria-label="Review progress">
+            <div><span className="overview-label">Requirements</span><strong>{plan.rows.length}</strong><small>Drafted scenarios</small></div>
+            <div><span className="overview-label">Approved</span><strong>{approved}<span> / {plan.rows.length}</span></strong><small>Human reviewed</small></div>
+            <div><span className="overview-label">Plan status</span><strong className="overview-state">{ready?'Ready to export':plan.rows.length?'Awaiting review':'Add requirements'}</strong><small>{ready?'All scenarios approved':'Approval required before execution'}</small></div>
+          </div>
+          <nav className="workflow-nav" aria-label="Design workflow">
+            <a href="#requirements" className="workflow-current">Requirements <span>↓</span></a>
+            <a href="#scenarios">Review scenarios <span>↓</span></a>
+            <a href="#scenarios">Export plan <span>↗</span></a>
+          </nav>
+          <div className="designer-grid">
+            <div id="requirements">
+              <RequirementsForm framework={plan.framework} prd={plan.prd} context={plan.context} busy={plan.busy}
+                onFramework={plan.setFramework} onFile={file=>void plan.load(file)}
+                onRequirements={plan.changeRequirements} onContext={plan.changeContext} onDraft={()=>void plan.load('draft')}/>
+            </div>
+            <ScenarioReview rows={plan.rows} edit={plan.edit} approve={plan.approve} download={plan.save}/>
+          </div>
+          <output role="status" className={plan.notice?'notice-error':''}>{plan.notice}</output>
+          {publicDemo&&<div id="recorded-runs"><SampleReport/></div>}
+        </>}
+      </main>
+    </div>
+  </div>;
 }
 
-createRoot(document.getElementById('root')!).render(<App />);
+createRoot(document.getElementById('root')!).render(<App/>);
