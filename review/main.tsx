@@ -4,6 +4,7 @@ import { Workspace } from './workspace/Workspace';
 import { RequirementsForm } from './components/RequirementsForm';
 import { ScenarioReview } from './components/ScenarioReview';
 import { SampleReport } from './components/SampleReport';
+import { RepositoryExport } from './components/RepositoryExport';
 import { useReviewPlan } from './useReviewPlan';
 import { startTour, tourSeen, type TourStep } from './tour';
 import './review.css';
@@ -73,8 +74,8 @@ function App() {
           {tab==='draft'&&<button className="secondary" disabled={plan.busy} onClick={()=>void plan.load('demo')}>Load demo <span aria-hidden="true">↗</span></button>}
         </header>
         {publicDemo&&<div className="demo-notice" role="note"><span className="status neutral">Demo mode</span>
-          <span>Sample PRD and recorded results. Your inputs stay in this session. In your own deployment, connect
-            your GitHub repository and approved tests are added to it as a draft pull request.</span>
+          <span>Sample PRD and recorded results. Your inputs stay in this session. Paste your GitHub repository below
+            to download the approved scenarios as test files for it.</span>
           <button className="text-button" onClick={()=>startTour('prd-demo',TOUR)}>Take the tour</button>
           <a className="text-button" href={SOURCE_URL} target="_blank" rel="noreferrer">Source code on GitHub ↗</a>
         </div>}
@@ -88,6 +89,7 @@ function App() {
             <a href="#requirements" className="workflow-current">Requirements <span>↓</span></a>
             <a href="#scenarios">Review scenarios <span>↓</span></a>
             <a href="#scenarios">Export plan <span>↗</span></a>
+            <a href="#repository-export">Your repository <span>↓</span></a>
           </nav>
           <div className="designer-grid">
             <div id="requirements">
@@ -97,6 +99,7 @@ function App() {
             </div>
             <ScenarioReview rows={plan.rows} edit={plan.edit} approve={plan.approve} download={plan.save}/>
           </div>
+          <RepositoryExport rows={plan.rows} framework={plan.framework} onFramework={plan.setFramework}/>
           <output role="status" className={plan.notice?'notice-error':''}>{plan.notice}</output>
           {publicDemo&&<div id="recorded-runs"><SampleReport/></div>}
         </>}
