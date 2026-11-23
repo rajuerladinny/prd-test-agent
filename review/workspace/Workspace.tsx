@@ -7,6 +7,8 @@ import { RequirementReview } from './RequirementReview';
 import { ScenarioApproval } from './ScenarioApproval';
 import { ExecutionReport } from './ExecutionReport';
 import { Writeback } from './Writeback';
+import {RunHistory} from './RunHistory';
+import {Traceability} from './Traceability';
 
 export function Workspace() {
   const [enabled,setEnabled] = useState<boolean>();
@@ -94,11 +96,14 @@ export function Workspace() {
           <button>Load saved run</button>
         </fieldset>
       </form>
-      <ul>{runs.map(run=><li key={run.id}><button disabled={busy} onClick={()=>void perform(()=>refresh(run.id))}>{run.repository} · {run.framework} · {run.status} · {run.id}</button></li>)}</ul>
     </section>
+    <RunHistory runs={runs} busy={busy} selected={detail?.run.id}
+      open={id=>void perform(()=>refresh(id))}
+      reload={()=>void perform(async()=>setRuns(await api<Run[]>('workspace/runs')))}/>
     <p role="status">{busy ? 'Saving or loading…' : notice}</p>
     {detail && <>
       <section><h2>Run {detail.run.id}</h2><p>{detail.run.repository} · {detail.run.framework} · {detail.run.status}</p>{detail.run.error && <p role="alert">{detail.run.error}</p>}</section>
+      <Traceability detail={detail}/>
       <RequirementReview key={detail.run.id+generation} detail={detail} busy={busy}
         save={decisions=>void perform(async()=>{
           await api('orchestration/runs/'+detail.run.id+'/requirements/review','PUT',{decisions});await refresh(detail.run.id);

@@ -30,7 +30,7 @@ jobs:
         run: python -m pip install -r backend/requirements.txt
       - if: matrix.framework == 'playwright'
         run: npm run build:ui && node --test scripts/review-ui.test.mjs
-      - run: node --test scripts/core.test.mjs scripts/steps.test.mjs
+      - run: node --test scripts/core.test.mjs scripts/steps.test.mjs scripts/dashboard.test.mjs
       - name: Verify the cancellation regression is detected
         shell: bash
         run: |
