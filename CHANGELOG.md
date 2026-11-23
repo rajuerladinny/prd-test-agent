@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- **Connect GitHub (M17)**: teams install the PRD Test Agent GitHub App on the repositories they choose. Ownership is verified through GitHub authorization before an installation is bound; every call uses a short-lived token narrowed to one repository and the permissions it needs. Private connected repositories can now be read for code traceability. New `/api/orchestration/github` routes, migration 006 and a **Connect GitHub** panel in the saved workspace.
+- **Test files in the pull request**: one Playwright, Cypress or Selenium test per approved scenario, under `qa/prd-test-agent/<run>/tests/`, covered by the approval digest.
+- Paste a GitHub repository link (or `owner/name`) when starting a run.
+- A GitHub link in the live demo.
+
 ## 0.4.0
 
 ### Added

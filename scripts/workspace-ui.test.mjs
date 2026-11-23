@@ -33,7 +33,7 @@ test('private saved workflow persists reviewed scenarios and verified evidence',
   const page=await context.newPage();
   await page.goto('http://127.0.0.1:4173');
   await page.getByRole('button',{name:'Saved workspace',exact:true}).click();
-  await page.getByLabel('Repository (owner/name)',{exact:true}).fill(process.env.GITHUB_REPOSITORY);
+  await page.getByLabel('GitHub repository',{exact:true}).fill(process.env.GITHUB_REPOSITORY);
   await page.getByLabel('Saved run requirements',{exact:true}).fill('## Acceptance criteria\n- A newly opened order displays Pending.');
   const created=page.waitForResponse(r=>r.url().endsWith('/api/orchestration/runs') && r.request().method()==='POST');
   await page.getByRole('button',{name:'Analyze and save run',exact:true}).click();

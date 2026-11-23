@@ -22,7 +22,8 @@ const TOUR: TourStep[] = [
 
 function App() {
   const plan=useReviewPlan();
-  const [tab,setTab]=useState('draft');
+  // Coming back from GitHub's connect flow lands on the saved workspace.
+  const [tab,setTab]=useState(()=>new URLSearchParams(window.location.search).has('github')?'saved':'draft');
   const [publicDemo,setPublicDemo]=useState(false);
   useEffect(()=>{
     let live=true;
@@ -72,7 +73,8 @@ function App() {
           {tab==='draft'&&<button className="secondary" disabled={plan.busy} onClick={()=>void plan.load('demo')}>Load demo <span aria-hidden="true">↗</span></button>}
         </header>
         {publicDemo&&<div className="demo-notice" role="note"><span className="status neutral">Demo mode</span>
-          <span>Sample PRD and recorded results. Your inputs stay in this session.</span>
+          <span>Sample PRD and recorded results. Your inputs stay in this session. In your own deployment, connect
+            your GitHub repository and approved tests are added to it as a draft pull request.</span>
           <button className="text-button" onClick={()=>startTour('prd-demo',TOUR)}>Take the tour</button>
           <a className="text-button" href={SOURCE_URL} target="_blank" rel="noreferrer">Source code on GitHub ↗</a>
         </div>}
