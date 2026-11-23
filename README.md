@@ -12,7 +12,7 @@
 
 An AI-assisted QA agent that turns a product requirements document (PRD) into **human-approved browser tests**, runs them with **Playwright, Cypress or Selenium**, verifies the results through **GitHub Actions provenance**, and hands the evidence back to the team as a **draft pull request**. Every step that matters waits for a person: nothing runs, and nothing is written to a repository, without an explicit approval.
 
-> **Status:** v0.4, a working single-team service. Requirement analysis, review, scenario approval, execution in three frameworks, verified evidence and approval-gated draft pull requests are built and covered by CI. Multi-user sign-in, per-user GitHub App authorization and running arbitrary customer previews in a sandbox are not built yet; see [Limitations](#limitations).
+> **Status:** v0.4, a working single-team service. Requirement analysis, review, scenario approval, execution in three frameworks, verified evidence and approval-gated draft pull requests are built and covered by CI. Teams can connect their own repositories through the GitHub App. Per-user sign-in and running arbitrary customer previews in a sandbox are not built yet; see [Limitations](#limitations).
 
 ## Contents
 
@@ -60,7 +60,9 @@ PRD Test Agent keeps the speed and removes the guesswork:
 4. **Approve scenarios**: steps (click, reload, visible-text checks), expected text and commit, saved immutably.
 5. **Execute**: GitHub Actions runs the approved scenarios in a fresh browser with a separate read-only credential.
 6. **Verify**: enter the run and artifact IDs; the server downloads and checks the evidence before saving a receipt.
-7. **Publish**: preview the exact report files, approve them, and open a draft pull request in an allowlisted repository.
+7. **Publish**: preview the exact files (one test file per approved scenario, plus the review and evidence), approve them, and open a draft pull request in the repository.
+
+**Connect GitHub:** paste your repository link, install the PRD Test Agent GitHub App on the repositories you choose, and the approved tests are added there as a draft pull request. No personal tokens; each GitHub call uses a short-lived token for one repository. See [docs/M17_CONNECT_GITHUB.md](docs/M17_CONNECT_GITHUB.md).
 
 ## How it works
 
@@ -151,7 +153,8 @@ Settings are environment variables. At startup the server logs a warning for any
 | `ORCHESTRATION_API_TOKEN` | API access without the browser | Owner bearer token, 32+ characters. |
 | `ORCHESTRATION_RUNNER_READ_TOKEN` | GitHub Actions runner | Separate read-only token for exporting approved scenarios. Must differ from the owner token. |
 | `EVIDENCE_REPOSITORY`, `EVIDENCE_WORKFLOW_ID`, `EVIDENCE_REVISION_SHA`, `GITHUB_ACTIONS_READ_TOKEN` | Evidence verification | Pin the trusted producer workflow and read its artifacts. See [docs/m8-verified-artifacts.md](docs/m8-verified-artifacts.md). |
-| `WRITEBACK_GITHUB_TOKEN`, `WRITEBACK_REPOSITORIES` | Draft pull requests | A token with Contents and Pull requests write access, and a comma-separated allowlist of `owner/name` repositories. |
+| `ENABLE_GITHUB_APP`, `GITHUB_APP_ID`, `GITHUB_APP_SLUG`, `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_APP_HOMEPAGE` | Connect GitHub | Teams install the GitHub App on the repositories they choose; approved tests open as a draft pull request there. See [docs/M17_CONNECT_GITHUB.md](docs/M17_CONNECT_GITHUB.md). |
+| `WRITEBACK_GITHUB_TOKEN`, `WRITEBACK_REPOSITORIES` | Draft pull requests without the app | A token with Contents and Pull requests write access, and a comma-separated allowlist of `owner/name` repositories. |
 | `TARGET_URL`, `TEST_FRAMEWORK`, `CHROMIUM_PATH` | CLI runner | Feature preview to test, framework override, and an optional Chromium path. |
 | `LOG_LEVEL` | Logging | `INFO` by default. Logs never contain request bodies, query strings or credentials. |
 
@@ -224,7 +227,8 @@ Dependabot proposes dependency updates monthly. The code layout is described in 
 - [x] Connected private workspace from PRD to saved verified results
 - [x] Approval-gated draft pull request writeback; production hardening
 - [ ] Trigger approved GitHub Actions runs from the workspace instead of by hand
-- [ ] Per-user sign-in (OIDC) and a GitHub App with installation-scoped tokens
+- [x] Connect GitHub: GitHub App installation with verified ownership and per-repository tokens; approved tests added to the repository as a draft pull request
+- [ ] Per-user sign-in (OIDC)
 - [ ] Sandboxed runners for arbitrary customer previews
 - [ ] LLM-assisted requirement extraction with cited evidence
 - [ ] Metrics and tracing (OpenTelemetry), load tests
