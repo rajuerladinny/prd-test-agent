@@ -279,3 +279,9 @@ output:empty { margin: 0; }
   .history-filters { grid-template-columns:1fr; gap:0; }
   .history-heading button { width:100%; }
 }
+
+.topbar-actions { display: inline-flex; align-items: center; gap: 14px; }
+.source-link { color: var(--accent); font-size: 12px; font-weight: 600; text-decoration: none; }
+.source-link:hover { text-decoration: underline; }
+.demo-notice a.text-button { text-decoration: none; font-size: 12px; }
+.sidebar-footer a { color: inherit; }
