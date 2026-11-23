@@ -7,6 +7,7 @@
 - **Test files in the pull request**: one Playwright, Cypress or Selenium test per approved scenario, under `qa/prd-test-agent/<run>/tests/`, covered by the approval digest.
 - Paste a GitHub repository link (or `owner/name`) when starting a run.
 - A GitHub link in the live demo.
+- **Test files for your repository** (public demo too): paste a public GitHub repository link and download the approved scenarios as Playwright, Cypress or Selenium files placed in that repository's test folder. Read-only, nothing stored. New `POST /api/repository/preview`.
 
 ## 0.4.0
 

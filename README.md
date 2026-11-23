@@ -50,6 +50,7 @@ PRD Test Agent keeps the speed and removes the guesswork:
 - Upload a Markdown PRD; get one editable scenario per acceptance criterion.
 - Optional AI-assisted drafting of steps with your OpenAI key; without one, you write the steps.
 - Choose **Playwright, Cypress or Selenium**, approve each scenario, download the reviewed plan.
+- **Test files for your repository:** paste a public GitHub repository link. The agent reads its layout (default branch, test folders, `package.json`), suggests the matching framework, and builds one ready-to-run test file per approved scenario in the right folder, downloadable as a .zip. Read-only: nothing is written to GitHub and nothing is stored.
 - Run it locally or in CI with `npm test`, or in another repository through the included [GitHub Action](action.yml). Each run writes generated TypeScript specs, `results.json`, a Markdown report and screenshots.
 
 ### Saved workspace (PostgreSQL)

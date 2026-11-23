@@ -16,6 +16,7 @@ from .orchestration.writeback import router as writeback_router
 from .workspace import router as workspace_router
 from .github_app_setup import router as github_app_setup_router
 from .orchestration.github_app_service import router as github_app_router
+from .repository_preview import router as repository_preview_router
 
 ROOT = Path(__file__).resolve().parents[1]
 LIMIT = 100_000
@@ -106,6 +107,7 @@ app.include_router(writeback_router)
 app.include_router(workspace_router)
 app.include_router(github_app_setup_router)
 app.include_router(github_app_router)
+app.include_router(repository_preview_router)
 
 
 @app.get("/health")

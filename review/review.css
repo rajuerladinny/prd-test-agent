@@ -293,3 +293,24 @@ output:empty { margin: 0; }
 .github-ok { color: #2d6a4f; font-weight: 600; }
 .field-hint { color: #5d6e64; font-size: 12px; margin: -4px 0 10px; }
 .muted { color: #5d6e64; }
+
+.repository-panel { margin-top: 22px; border: 1px solid var(--line); border-radius: 10px; background: #fff; padding: 20px 22px; }
+.repository-panel h2 { margin: 0 0 4px; }
+.repository-form { margin: 14px 0 6px; display: grid; gap: 6px; }
+.repository-form label { font-weight: 600; font-size: 13px; }
+.repository-row { display: flex; gap: 8px; }
+.repository-row input { flex: 1; min-width: 0; }
+.repository-card { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; background: #f4f7f3; margin: 10px 0; overflow-wrap: anywhere; }
+.repository-card p { margin: 4px 0; }
+.file-list { list-style: none; padding: 0; margin: 14px 0; display: grid; gap: 6px; }
+.file-button { background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; text-align: left; width: 100%; cursor: pointer; overflow-wrap: anywhere; }
+.file-preview { max-height: 320px; overflow: auto; background: #0f1f17; color: #e7f2ec; border-radius: 6px; padding: 12px; font-size: 12px; margin: 6px 0 0; }
+.repository-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.repository-note { margin: 14px 0 0; font-size: 12.5px; color: #5d6e64; }
+@media (max-width: 640px) { .repository-row { flex-direction: column; } .repository-panel { padding: 16px; } }
+.repository-panel { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.repository-card, .repository-actions .muted { font-size: 13px; }
+.file-button code { white-space: normal; word-break: break-all; }
+.file-list li { min-width: 0; }
+.file-preview { max-width: 100%; box-sizing: border-box; }
+.file-list { grid-template-columns: minmax(0, 1fr); }
