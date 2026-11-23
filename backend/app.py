@@ -14,6 +14,7 @@ from .hardening import SecurityHeaders, config_problems, database_reachable, fea
 from .orchestration.router import router as orchestration_router
 from .orchestration.writeback import router as writeback_router
 from .workspace import router as workspace_router
+from .github_app_setup import router as github_app_setup_router
 
 ROOT = Path(__file__).resolve().parents[1]
 LIMIT = 100_000
@@ -84,6 +85,7 @@ app.add_middleware(SecurityHeaders)
 app.include_router(orchestration_router)
 app.include_router(writeback_router)
 app.include_router(workspace_router)
+app.include_router(github_app_setup_router)
 
 
 @app.get("/health")
