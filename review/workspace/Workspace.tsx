@@ -9,6 +9,8 @@ import { ExecutionReport } from './ExecutionReport';
 import { Writeback } from './Writeback';
 import {RunHistory} from './RunHistory';
 import {Traceability} from './Traceability';
+import { GitHubConnect } from './GitHubConnect';
+import { parseRepository } from './repository';
 
 export function Workspace() {
   const [enabled,setEnabled] = useState<boolean>();
@@ -22,6 +24,7 @@ export function Workspace() {
   const creation = useRef<{body:string;key:string} | undefined>(undefined);
   const [resume,setResume] = useState('');
   const [generation,setGeneration] = useState(0);
+  const [connected,setConnected] = useState<string[]>([]);
 
   useEffect(() => {
     let live = true;
@@ -65,11 +68,12 @@ export function Workspace() {
   if(enabled===undefined) return <p role="status">{notice || 'Loading workspace…'}</p>;
   if(!enabled) return <section><h2>Saved workspace setup</h2><p>Enable the private sign-in and orchestration service, configure PostgreSQL, and apply the schema migrations to use saved runs.</p></section>;
   return <div className="workspace">
+    <GitHubConnect busy={busy} perform={perform} onRepositories={setConnected}/>
     <section><h2>Start a saved run</h2>
       <form onSubmit={event=>{
         event.preventDefault();
         void perform(async()=>{
-          const payload = {prd,framework,repository};
+          const payload = {prd,framework,repository:parseRepository(repository)};
           const body = JSON.stringify(payload);
           if (creation.current?.body !== body) creation.current = {body,key:crypto.randomUUID()};
           const run=await api<Run>('orchestration/runs','POST',payload,
@@ -79,7 +83,10 @@ export function Workspace() {
       }}>
         <fieldset disabled={busy}>
           <FrameworkSelect value={framework} onChange={setFramework}/>
-          <label>Repository (owner/name)<input required pattern="[A-Za-z0-9_][A-Za-z0-9_.-]*/[A-Za-z0-9_][A-Za-z0-9_.-]*" value={repository} onChange={e=>setRepository(e.target.value)}/></label>
+          <label>GitHub repository<input required list="connected-repositories" placeholder="https://github.com/owner/repo"
+            autoComplete="off" value={repository} onChange={e=>setRepository(e.target.value)}/></label>
+          <datalist id="connected-repositories">{connected.map(name=><option key={name} value={name}/>)}</datalist>
+          <p className="field-hint">Paste the repository link, or pick a connected one. The test cases are added there as a draft pull request.</p>
           <label>Upload PRD<input type="file" accept=".md,.txt" onChange={event=>{
             const file=event.target.files?.[0];
             if(file) void perform(async()=>{if(file.size>50000) throw Error('Choose a PRD smaller than 50,000 bytes.');setPrd(await file.text());});

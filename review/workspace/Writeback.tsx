@@ -11,7 +11,7 @@ interface Props {
 /** Separate, digest-bound approval before a draft pull request is opened. Nothing is ever merged. */
 export function Writeback({detail, busy, perform}: Props) {
   const root = 'orchestration/runs/' + detail.run.id + '/writeback';
-  const [config, setConfig] = useState<{token_configured: boolean; allowlist_configured: boolean}>();
+  const [config, setConfig] = useState<{token_configured: boolean; allowlist_configured: boolean; github_app_enabled?: boolean}>();
   const [bundle, setBundle] = useState<WritebackBundle>();
   const [records, setRecords] = useState<WritebackRecord[]>([]);
   const [base, setBase] = useState('main');
@@ -19,22 +19,22 @@ export function Writeback({detail, busy, perform}: Props) {
   useEffect(() => {
     let live = true;
     void Promise.all([
-      api<{token_configured: boolean; allowlist_configured: boolean}>('orchestration/writeback/config'),
+      api<{token_configured: boolean; allowlist_configured: boolean; github_app_enabled?: boolean}>('orchestration/writeback/config'),
       api<WritebackRecord[]>(root)
     ]).then(([settings, saved]) => { if (live) { setConfig(settings); setRecords(saved); } }).catch(() => {});
     return () => { live = false; };
   }, [root]);
 
-  const ready = Boolean(config?.token_configured && config.allowlist_configured);
+  const ready = Boolean((config?.token_configured && config.allowlist_configured) || config?.github_app_enabled);
   const current = bundle && records.find(record => record.bundle_digest === bundle.bundle_digest);
 
   return <section aria-labelledby="writeback-heading">
     <h2 id="writeback-heading">Publish to GitHub</h2>
-    <p>Prepare a draft pull request in <code>{detail.run.repository}</code> with the requirement review, approved
-      scenarios and verified evidence. You approve the exact files first. The pull request is always a draft and is
-      never merged automatically.</p>
-    {config && !ready && <p className="workspace-warning">GitHub writeback is not set up on this server. An operator
-      must set WRITEBACK_GITHUB_TOKEN and WRITEBACK_REPOSITORIES.</p>}
+    <p>Prepare a draft pull request in <code>{detail.run.repository}</code> with one {detail.run.framework} test file
+      per approved scenario, plus the requirement review and verified evidence. You approve the exact files first.
+      The pull request is always a draft and is never merged automatically.</p>
+    {config && !ready && <p className="workspace-warning">GitHub is not connected on this server. Use Connect GitHub
+      above, or an operator can set WRITEBACK_GITHUB_TOKEN and WRITEBACK_REPOSITORIES.</p>}
     <button disabled={busy} onClick={() => void perform(async () => {
       setBundle(await api<WritebackBundle>(root + '/preview'));
       setRecords(await api<WritebackRecord[]>(root));

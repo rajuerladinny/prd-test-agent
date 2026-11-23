@@ -285,3 +285,11 @@ output:empty { margin: 0; }
 .source-link:hover { text-decoration: underline; }
 .demo-notice a.text-button { text-decoration: none; font-size: 12px; }
 .sidebar-footer a { color: inherit; }
+
+.github-connect .github-installation { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; margin: 12px 0; }
+.github-connect .github-repos { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 8px 0; }
+.github-connect .github-repos code { background: #f4f7f3; border-radius: 6px; padding: 2px 8px; }
+.github-connect .github-actions { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; font-size: 13px; }
+.github-ok { color: #2d6a4f; font-weight: 600; }
+.field-hint { color: #5d6e64; font-size: 12px; margin: -4px 0 10px; }
+.muted { color: #5d6e64; }
