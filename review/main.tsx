@@ -8,6 +8,8 @@ import { useReviewPlan } from './useReviewPlan';
 import { startTour, tourSeen, type TourStep } from './tour';
 import './review.css';
 
+const SOURCE_URL='https://github.com/rajuerladinny/prd-test-agent';
+
 const TOUR: TourStep[] = [
   { title: 'Welcome to the PRD Test Agent 👋', text: 'It turns a product requirements document (PRD) into browser tests. A person reviews and approves every test before anything runs. This short tour shows you how.' },
   { selectors: ['[data-tour="requirements"]'], title: '1. Start from the requirements', text: 'The sample PRD is loaded: an order-cancellation feature with two acceptance criteria. Upload your own Markdown PRD here, or edit this one.' },
@@ -53,11 +55,14 @@ function App() {
         <p>{publicDemo?'Explore sample requirements and recorded results.':'Review the exact steps and assertions before approving a test.'}</p>
         {publicDemo&&<button className="text-button" onClick={()=>startTour('prd-demo',TOUR)}>Take the tour ↗</button>}
       </div>
-      <div className="sidebar-footer">Review · Approve · Export</div>
+      <div className="sidebar-footer">Review · Approve · Export · <a href={SOURCE_URL} target="_blank" rel="noreferrer">GitHub</a></div>
     </aside>
     <div className="app-content">
       <div className="topbar"><span>Workspace <span aria-hidden="true">/</span> {tab==='draft'?'Test design':'Saved runs'}</span>
-        <span className="environment-label"><i aria-hidden="true"/>{publicDemo?'Public demo':'Review workspace'}</span>
+        <span className="topbar-actions">
+          <a className="source-link" href={SOURCE_URL} target="_blank" rel="noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+          <span className="environment-label"><i aria-hidden="true"/>{publicDemo?'Public demo':'Review workspace'}</span>
+        </span>
       </div>
       <main id="designer">
         <header className="page-heading">
@@ -69,6 +74,7 @@ function App() {
         {publicDemo&&<div className="demo-notice" role="note"><span className="status neutral">Demo mode</span>
           <span>Sample PRD and recorded results. Your inputs stay in this session.</span>
           <button className="text-button" onClick={()=>startTour('prd-demo',TOUR)}>Take the tour</button>
+          <a className="text-button" href={SOURCE_URL} target="_blank" rel="noreferrer">Source code on GitHub ↗</a>
         </div>}
         {tab==='saved'&&!publicDemo?<Workspace/>:<>
           <div className="design-overview" aria-label="Review progress">
