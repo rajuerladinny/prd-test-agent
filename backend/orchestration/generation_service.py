@@ -47,6 +47,17 @@ def generate_for_run(run_id: UUID, owner: str, framework: Framework,
                 raise HTTPException(409, str(exc)) from exc
 
 
+async def read_token(owner: str, repository: str) -> str | None:
+    """Read-only token for a repository connected through the GitHub App; None for public reads."""
+    from .github_app import READ_CODE, GitHubAppError
+    from .github_app_service import repository_token
+
+    try:
+        return await repository_token(owner, repository, READ_CODE)
+    except GitHubAppError as exc:
+        raise HTTPException(502, str(exc)) from None
+
+
 async def generate_with_verified_repository(run_id: UUID, owner: str, framework: Framework,
                                             repository_request: RepositoryRequest) -> TestGenerationReport:
     """Fetch pinned public GitHub files server-side; never trust client-supplied source evidence."""
@@ -58,7 +69,8 @@ async def generate_with_verified_repository(run_id: UUID, owner: str, framework:
         raise HTTPException(409, "Run does not contain structured PRD analysis")
     analysis = AnalysisReport.model_validate(checkpoint["analysis"])
     try:
-        snapshot = await inspect_public_repository(repository_request)
+        snapshot = await inspect_public_repository(
+            repository_request, await read_token(owner, repository_request.repository))
         evidence = map_requirements_to_code(analysis, snapshot)
         return generate_for_run(run_id, owner, framework, evidence)
     except ValueError as exc:

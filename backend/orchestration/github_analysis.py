@@ -1,7 +1,8 @@
 """Read-only, revision-pinned GitHub source analysis.
 
-Only public repositories are supported in this first increment. Private
-repositories require a separate scoped GitHub App integration.
+Public repositories are read anonymously. Private repositories connected
+through the GitHub App are read with a short-lived installation token that is
+narrowed to that one repository with read-only contents access.
 """
 import re
 from typing import Literal
@@ -38,7 +39,7 @@ def valid_path(path: str) -> bool:
     return bool(re.fullmatch(r"[A-Za-z0-9_./@+-]+", path))
 
 
-async def inspect_public_repository(request: RepositoryRequest) -> RepositorySnapshot:
+async def inspect_public_repository(request: RepositoryRequest, token: str | None = None) -> RepositorySnapshot:
     """Fetch only explicitly selected paths, never execute repository code."""
     if len(set(request.paths)) != len(request.paths):
         raise ValueError("Duplicate file paths")
@@ -46,9 +47,11 @@ async def inspect_public_repository(request: RepositoryRequest) -> RepositorySna
         raise ValueError("Invalid repository file path")
     files = []
     missing = []
-    async with httpx.AsyncClient(timeout=15.0, follow_redirects=False,
-                                 headers={"Accept": "application/vnd.github.raw+json",
-                                          "User-Agent": "prd-test-agent"}) as client:
+    headers = {"Accept": "application/vnd.github.raw+json", "User-Agent": "prd-test-agent"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    async with httpx.AsyncClient(timeout=15.0, follow_redirects=False, trust_env=False,
+                                 headers=headers) as client:
         for path in request.paths:
             url = (f"https://api.github.com/repos/{request.repository}/contents/"
                    f"{quote(path, safe='/')}?ref={request.revision}")
