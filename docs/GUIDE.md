@@ -74,6 +74,8 @@ Every test starts with `open` and ends with `text` or `hidden`. Use made-up valu
 
 **Measure it on the demo.** `npm run measure:draft` drafts the insurance demo, runs the drafts unedited, and reports how many pass, how many are empty and which planted bugs they catch. It is the only command that runs unapproved tests, and it works only on the bundled PRD and page. It makes real AI calls, up to `--max-cost`.
 
+To run it without a computer, save the key under **Settings > Secrets and variables > Actions** as `ANTHROPIC_API_KEY`. Then open **Actions > Measure AI drafts** and choose **Run workflow**. Each run spends at most $0.50. In a public repository, anyone can see the result, but not the key.
+
 ## Verify the demo
 Run node --test scripts/core.test.mjs for the unit checks. For the browser regression exercise, remove the sessionStorage.setItem line in demo/index.html and run npm test. AC-1 should fail after refresh and AC-2 should pass. Restore the line and rerun. CHROMIUM_PATH can optionally point to an existing Chromium executable.
 
