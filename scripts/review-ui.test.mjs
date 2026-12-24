@@ -35,6 +35,11 @@ test('upload, draft, review, edit and download a framework-specific plan', {time
   await page.getByLabel('Action for step 5',{exact:true}).selectOption('reload');
   await box.click();
   assert.equal(await box.isChecked(),false);
+  await page.getByLabel('Action for step 5',{exact:true}).selectOption('fill');
+  await page.getByLabel('Target for step 5',{exact:true}).fill('postcode');
+  await page.getByLabel('Value to type for step 5',{exact:true}).fill('AB10 1AA');
+  await page.getByLabel('Action for step 5',{exact:true}).selectOption('check');
+  assert.equal(await page.getByLabel('Value to type for step 5',{exact:true}).count(),0);
   await page.getByRole('button',{name:'Remove step 5',exact:true}).click();
   await page.getByRole('button',{name:'Move step 2 down',exact:true}).click();
   assert.equal(await page.getByLabel('Action for step 2',{exact:true}).inputValue(),'reload');

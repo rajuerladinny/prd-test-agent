@@ -52,6 +52,11 @@ jobs:
           JS
       - name: Verify the restored feature
         run: npm test
+      - name: Verify the home insurance quote
+        run: npm test -- examples/home-insurance.md examples/home-insurance-plan.json
+      - name: Verify that planted insurance bugs are caught
+        if: matrix.framework == 'playwright'
+        run: node --test scripts/quote-demo.test.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

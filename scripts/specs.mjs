@@ -1,9 +1,12 @@
 // Approved quick-draft scenarios → standard test files for the visitor's own repository.
 // Shared by the review page (download) and Node tests. No network, nothing executed.
 //
-// Draft steps are [action, target, expected] rows: open <path>, click <testId>,
-// reload, text <testId> <expected>, hidden <testId>. Every value is written as a
+// Draft steps are [action, target, value] rows: open <path>, click <testId>,
+// fill <testId> <value>, select <testId> <option label>, check <testId>, reload,
+// text <testId> <expected>, hidden <testId>. Every value is written as a
 // JSON string literal, so text from a PRD can never become code.
+
+import {stepSizes} from './core.mjs';
 
 const EXT = {playwright: '.spec.ts', cypress: '.cy.ts', selenium: '.selenium.test.mjs'};
 const TEST_ID = /^[A-Za-z0-9_.:-]{1,100}$/;
@@ -20,10 +23,11 @@ function css(id) {
 
 function checkSteps(steps) {
   if (!Array.isArray(steps) || !steps.length || steps[0][0] !== 'open') throw Error('Begin with an open step.');
-  for (const [action, target] of steps) {
-    if (!['open', 'click', 'reload', 'text', 'hidden'].includes(action)) throw Error('Unsupported step: ' + action);
+  for (const [action, target, value] of steps) {
+    if (!Object.hasOwn(stepSizes, action)) throw Error('Unsupported step: ' + action);
     if (action === 'open' && (typeof target !== 'string' || !target.startsWith('/'))) throw Error('Use a same-site path.');
-    if (['click', 'text', 'hidden'].includes(action) && !TEST_ID.test(String(target))) {
+    if (stepSizes[action] === 3 && typeof value !== 'string') throw Error('Add a value to the ' + action + ' step.');
+    if (!['open', 'reload'].includes(action) && !TEST_ID.test(String(target))) {
       throw Error('Use a data-testid value for ' + action + ' steps: ' + q(target));
     }
   }
@@ -48,6 +52,9 @@ export function renderSpec(framework, requirement, steps, index) {
       open: '  await page.goto(' + q(target) + ');',
       reload: '  await page.reload();',
       click: '  await page.getByTestId(' + q(target) + ').click();',
+      fill: '  await page.getByTestId(' + q(target) + ').fill(' + q(expected) + ');',
+      select: '  await page.getByTestId(' + q(target) + ').selectOption({ label: ' + q(expected) + ' });',
+      check: '  await page.getByTestId(' + q(target) + ').check();',
       text: '  await expect(page.getByTestId(' + q(target) + ')).toHaveText(' + q(expected) + ');',
       hidden: '  await expect(page.getByTestId(' + q(target) + ')).toBeHidden();',
     })[action]);
@@ -59,16 +66,23 @@ export function renderSpec(framework, requirement, steps, index) {
       open: '    cy.visit(' + q(target) + ');',
       reload: '    cy.reload();',
       click: '    cy.get(' + q(css(target)) + ').click();',
+      fill: '    cy.get(' + q(css(target)) + ').clear().type(' + q(expected) + ', { parseSpecialCharSequences: false });',
+      select: '    cy.get(' + q(css(target)) + ').select(' + q(expected) + ');',
+      check: '    cy.get(' + q(css(target)) + ').check();',
       text: '    cy.get(' + q(css(target)) + ").should('be.visible').invoke('text').then(t => expect(t.trim()).to.equal(" + q(expected) + '));',
       hidden: "    cy.get('body').should(body => expect(body.find(" + q(css(target)) + ").filter(':visible')).to.have.length(0));",
     })[action]);
     lines = [...header, '// Set baseUrl in cypress.config.ts to where your app runs.',
       'describe(' + q('PRD acceptance') + ', () => {', '  it(' + title + ', () => {', ...body, '  });', '});', ''];
   } else {
+    const uses = name => steps.some(([action]) => action === name);
     const body = steps.map(([action, target, expected]) => ({
       open: '    await driver.get(new URL(' + q(target) + ', BASE_URL).href);',
       reload: '    await driver.navigate().refresh();',
       click: '    await (await visible(driver, ' + q(css(target)) + ')).click();',
+      fill: '    await fill(driver, ' + q(css(target)) + ', ' + q(expected) + ');',
+      select: '    await select(driver, ' + q(css(target)) + ', ' + q(expected) + ');',
+      check: '    await check(driver, ' + q(css(target)) + ');',
       text: '    assert.equal((await (await visible(driver, ' + q(css(target)) + ')).getText()).trim(), ' + q(expected) + ');',
       hidden: '    await hidden(driver, ' + q(css(target)) + ');',
     })[action]);
@@ -80,6 +94,24 @@ export function renderSpec(framework, requirement, steps, index) {
       '  const element = await driver.wait(until.elementLocated(By.css(selector)), 5000);',
       '  await driver.wait(until.elementIsVisible(element), 5000);',
       '  return element;', '}',
+      ...(uses('fill') ? ['async function fill(driver, selector, value) {',
+        '  const element = await visible(driver, selector);',
+        "  if (['date', 'time', 'month', 'week', 'datetime-local'].includes(await element.getAttribute('type'))) {",
+        '    await driver.executeScript(`const [el, value] = arguments;',
+        "      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, value);",
+        "      for (const name of ['input', 'change']) el.dispatchEvent(new Event(name, { bubbles: true }));`, element, value);",
+        "    assert.equal(await element.getAttribute('value'), value);",
+        '    return;', '  }',
+        '  await element.clear();', '  await element.sendKeys(value);', '}'] : []),
+      ...(uses('select') ? ['async function select(driver, selector, label) {',
+        '  const element = await visible(driver, selector);',
+        "  for (const option of await element.findElements(By.css('option'))) {",
+        '    if ((await option.getText()).trim() === label) return option.click();', '  }',
+        "  assert.fail('No option labelled ' + label);", '}'] : []),
+      ...(uses('check') ? ['async function check(driver, selector) {',
+        '  const element = await visible(driver, selector);',
+        '  if (!await element.isSelected()) await element.click();',
+        '  assert.equal(await element.isSelected(), true);', '}'] : []),
       'async function hidden(driver, selector) {',
       '  await driver.wait(async () => {',
       '    for (const element of await driver.findElements(By.css(selector))) if (await element.isDisplayed()) return false;',
