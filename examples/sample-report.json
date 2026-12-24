@@ -1,47 +1,378 @@
 {
-  "note": "Recorded Playwright runs of examples/feature.md with examples/plan.json against demo/index.html (Microsoft Edge via CHROMIUM_PATH). The regression run removed the sessionStorage.setItem line, as described in the README.",
+  "note": "Recorded Playwright runs of examples/home-insurance-plan.json. Regenerate with scripts/record-sample-report.mjs.",
   "runs": [
     {
-      "title": "✅ Feature works",
-      "framework": "Playwright",
-      "summary": "2 of 2 acceptance criteria passed.",
+      "title": "Nothing is broken",
       "results": [
         {
           "id": "AC-1",
-          "requirement": "After cancelling a pending order, the status reads Cancelled even after refreshing.",
-          "status": "Passed",
-          "test": "AC-1.spec.ts",
-          "code": "import type { Page } from \"playwright\";\nimport { assertText } from \"../../scripts/assertions.mjs\";\nexport async function run(page: Page) {\n  await page.goto(\"/\");\n  await page.getByTestId(\"cancel\").click();\n  await page.reload();\n  await assertText(page.getByTestId(\"status\"), \"Cancelled\");\n}\n"
+          "requirement": "A customer who leaves the postcode empty is asked to enter it.",
+          "status": "Passed"
         },
         {
           "id": "AC-2",
-          "requirement": "A dispatched order displays Dispatched and offers no Cancel button.",
-          "status": "Passed",
-          "test": "AC-2.spec.ts",
-          "code": "import type { Page } from \"playwright\";\nimport { assertText } from \"../../scripts/assertions.mjs\";\nexport async function run(page: Page) {\n  await page.goto(\"/?state=shipped\");\n  await assertText(page.getByTestId(\"status\"), \"Dispatched\");\n  await page.getByTestId(\"cancel\").waitFor({state:\"hidden\"});\n}\n"
+          "requirement": "A postcode that is not in UK format is rejected.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-3",
+          "requirement": "A 3 bedroom house with no claims and a £250 excess costs £186.00 a year.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-4",
+          "requirement": "Adding contents cover raises that price to £246.00.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-5",
+          "requirement": "Choosing a £500 excess lowers that price to £167.40.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-6",
+          "requirement": "One or two claims in the last 5 years raise that price to £223.20.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-7",
+          "requirement": "Three or more claims in the last 5 years mean no cover is offered and no price is shown.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-8",
+          "requirement": "A rebuild cost above £1,000,000 asks the customer to call and shows no price.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-9",
+          "requirement": "A customer who chooses a flat is not asked about the roof.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-10",
+          "requirement": "A customer who has not confirmed their details gets no price.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-11",
+          "requirement": "A customer who refreshes the page keeps their quote.",
+          "status": "Passed"
         }
       ]
     },
     {
-      "title": "🐞 Regression caught",
-      "framework": "Playwright",
-      "summary": "1 of 2 failed: the cancelled status was lost after a page refresh. The check fails before the change can be merged.",
+      "title": "The £500 excess discount was dropped",
       "results": [
         {
           "id": "AC-1",
-          "requirement": "After cancelling a pending order, the status reads Cancelled even after refreshing.",
-          "status": "Failed",
-          "test": "AC-1.spec.ts",
-          "detail": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'Pending'\n- 'Cancelled'\n",
-          "screenshot": "/sample/AC-1-regression.png",
-          "code": "import type { Page } from \"playwright\";\nimport { assertText } from \"../../scripts/assertions.mjs\";\nexport async function run(page: Page) {\n  await page.goto(\"/\");\n  await page.getByTestId(\"cancel\").click();\n  await page.reload();\n  await assertText(page.getByTestId(\"status\"), \"Cancelled\");\n}\n"
+          "requirement": "A customer who leaves the postcode empty is asked to enter it.",
+          "status": "Passed"
         },
         {
           "id": "AC-2",
-          "requirement": "A dispatched order displays Dispatched and offers no Cancel button.",
-          "status": "Passed",
-          "test": "AC-2.spec.ts",
-          "code": "import type { Page } from \"playwright\";\nimport { assertText } from \"../../scripts/assertions.mjs\";\nexport async function run(page: Page) {\n  await page.goto(\"/?state=shipped\");\n  await assertText(page.getByTestId(\"status\"), \"Dispatched\");\n  await page.getByTestId(\"cancel\").waitFor({state:\"hidden\"});\n}\n"
+          "requirement": "A postcode that is not in UK format is rejected.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-3",
+          "requirement": "A 3 bedroom house with no claims and a £250 excess costs £186.00 a year.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-4",
+          "requirement": "Adding contents cover raises that price to £246.00.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-5",
+          "requirement": "Choosing a £500 excess lowers that price to £167.40.",
+          "status": "Failed",
+          "detail": "Expected values to be strictly equal:\n+ actual - expected\n\n+ '£186.00'\n- '£167.40'\n     ^",
+          "found": "The page showed £186.00. The requirement says £167.40.",
+          "screenshot": "/sample/AC-5.png"
+        },
+        {
+          "id": "AC-6",
+          "requirement": "One or two claims in the last 5 years raise that price to £223.20.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-7",
+          "requirement": "Three or more claims in the last 5 years mean no cover is offered and no price is shown.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-8",
+          "requirement": "A rebuild cost above £1,000,000 asks the customer to call and shows no price.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-9",
+          "requirement": "A customer who chooses a flat is not asked about the roof.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-10",
+          "requirement": "A customer who has not confirmed their details gets no price.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-11",
+          "requirement": "A customer who refreshes the page keeps their quote.",
+          "status": "Passed"
+        }
+      ]
+    },
+    {
+      "title": "Customers with 3 or more claims get a price",
+      "results": [
+        {
+          "id": "AC-1",
+          "requirement": "A customer who leaves the postcode empty is asked to enter it.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-2",
+          "requirement": "A postcode that is not in UK format is rejected.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-3",
+          "requirement": "A 3 bedroom house with no claims and a £250 excess costs £186.00 a year.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-4",
+          "requirement": "Adding contents cover raises that price to £246.00.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-5",
+          "requirement": "Choosing a £500 excess lowers that price to £167.40.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-6",
+          "requirement": "One or two claims in the last 5 years raise that price to £223.20.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-7",
+          "requirement": "Three or more claims in the last 5 years mean no cover is offered and no price is shown.",
+          "status": "Failed",
+          "detail": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'Your yearly price'\n- 'Sorry, we cannot offer you cover'",
+          "found": "The page offered a price. The requirement says no cover is offered.",
+          "screenshot": "/sample/AC-7.png"
+        },
+        {
+          "id": "AC-8",
+          "requirement": "A rebuild cost above £1,000,000 asks the customer to call and shows no price.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-9",
+          "requirement": "A customer who chooses a flat is not asked about the roof.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-10",
+          "requirement": "A customer who has not confirmed their details gets no price.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-11",
+          "requirement": "A customer who refreshes the page keeps their quote.",
+          "status": "Passed"
+        }
+      ]
+    },
+    {
+      "title": "Homes over £1,000,000 are priced online",
+      "results": [
+        {
+          "id": "AC-1",
+          "requirement": "A customer who leaves the postcode empty is asked to enter it.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-2",
+          "requirement": "A postcode that is not in UK format is rejected.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-3",
+          "requirement": "A 3 bedroom house with no claims and a £250 excess costs £186.00 a year.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-4",
+          "requirement": "Adding contents cover raises that price to £246.00.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-5",
+          "requirement": "Choosing a £500 excess lowers that price to £167.40.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-6",
+          "requirement": "One or two claims in the last 5 years raise that price to £223.20.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-7",
+          "requirement": "Three or more claims in the last 5 years mean no cover is offered and no price is shown.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-8",
+          "requirement": "A rebuild cost above £1,000,000 asks the customer to call and shows no price.",
+          "status": "Failed",
+          "detail": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'Your yearly price'\n- 'Call us to finish this quote'",
+          "found": "The page showed a price. The requirement says to ask the customer to call.",
+          "screenshot": "/sample/AC-8.png"
+        },
+        {
+          "id": "AC-9",
+          "requirement": "A customer who chooses a flat is not asked about the roof.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-10",
+          "requirement": "A customer who has not confirmed their details gets no price.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-11",
+          "requirement": "A customer who refreshes the page keeps their quote.",
+          "status": "Passed"
+        }
+      ]
+    },
+    {
+      "title": "Any text is accepted as a postcode",
+      "results": [
+        {
+          "id": "AC-1",
+          "requirement": "A customer who leaves the postcode empty is asked to enter it.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-2",
+          "requirement": "A postcode that is not in UK format is rejected.",
+          "status": "Failed",
+          "detail": "locator.waitFor: Timeout 5000ms exceeded.",
+          "found": "The page accepted 12345 as a postcode. No error message appeared.",
+          "screenshot": "/sample/AC-2.png"
+        },
+        {
+          "id": "AC-3",
+          "requirement": "A 3 bedroom house with no claims and a £250 excess costs £186.00 a year.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-4",
+          "requirement": "Adding contents cover raises that price to £246.00.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-5",
+          "requirement": "Choosing a £500 excess lowers that price to £167.40.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-6",
+          "requirement": "One or two claims in the last 5 years raise that price to £223.20.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-7",
+          "requirement": "Three or more claims in the last 5 years mean no cover is offered and no price is shown.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-8",
+          "requirement": "A rebuild cost above £1,000,000 asks the customer to call and shows no price.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-9",
+          "requirement": "A customer who chooses a flat is not asked about the roof.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-10",
+          "requirement": "A customer who has not confirmed their details gets no price.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-11",
+          "requirement": "A customer who refreshes the page keeps their quote.",
+          "status": "Passed"
+        }
+      ]
+    },
+    {
+      "title": "Refreshing the page loses the quote",
+      "results": [
+        {
+          "id": "AC-1",
+          "requirement": "A customer who leaves the postcode empty is asked to enter it.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-2",
+          "requirement": "A postcode that is not in UK format is rejected.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-3",
+          "requirement": "A 3 bedroom house with no claims and a £250 excess costs £186.00 a year.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-4",
+          "requirement": "Adding contents cover raises that price to £246.00.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-5",
+          "requirement": "Choosing a £500 excess lowers that price to £167.40.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-6",
+          "requirement": "One or two claims in the last 5 years raise that price to £223.20.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-7",
+          "requirement": "Three or more claims in the last 5 years mean no cover is offered and no price is shown.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-8",
+          "requirement": "A rebuild cost above £1,000,000 asks the customer to call and shows no price.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-9",
+          "requirement": "A customer who chooses a flat is not asked about the roof.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-10",
+          "requirement": "A customer who has not confirmed their details gets no price.",
+          "status": "Passed"
+        },
+        {
+          "id": "AC-11",
+          "requirement": "A customer who refreshes the page keeps their quote.",
+          "status": "Failed",
+          "detail": "locator.waitFor: Timeout 5000ms exceeded.",
+          "found": "The price was gone after a refresh.",
+          "screenshot": "/sample/AC-11.png"
         }
       ]
     }

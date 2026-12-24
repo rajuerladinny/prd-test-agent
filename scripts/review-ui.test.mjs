@@ -19,11 +19,14 @@ test('upload, draft, review, edit and download a framework-specific plan', {time
   t.after(() => browser.close());
   const page = await browser.newPage();
   await page.goto('http://127.0.0.1:4173');
+  await page.getByRole('heading',{name:'Prove that every requirement was tested'}).waitFor();
+  await page.getByRole('button',{name:'Design tests',exact:true}).click();
   await page.getByLabel('Upload Markdown PRD').setInputFiles('examples/feature.md');
   await page.getByRole('button',{name:'Draft plan'}).click();
-  await page.getByRole('heading',{name:'Review scenarios'}).waitFor();
   await page.getByText('Add the actions and checks this scenario needs.',{exact:true}).waitFor();
-  await page.getByRole('button',{name:'Load demo'}).click();
+  await page.getByRole('button',{name:'Order cancellation'}).click();
+  await page.getByText('Check that status says Cancelled',{exact:true}).waitFor();
+  await page.getByRole('button',{name:'Edit steps'}).click();
   await page.getByLabel('Expected text for step 4',{exact:true}).waitFor();
   const box = page.getByRole('checkbox').first();
   await box.check();
@@ -56,10 +59,10 @@ test('upload, draft, review, edit and download a framework-specific plan', {time
   await page.getByRole('button',{name:'Visual editor',exact:true}).click();
   await box.check();
   await page.getByLabel('Review status',{exact:true}).selectOption('approved');
-  assert.equal(await page.locator('.scenario-table tbody tr').count(),1);
+  assert.equal(await page.locator('.scenario-list li').count(),1);
   await page.getByLabel('Review status',{exact:true}).selectOption('all');
   await page.getByLabel('Search scenarios',{exact:true}).fill('dispatched');
-  assert.equal(await page.locator('.scenario-table tbody tr').count(),1);
+  assert.equal(await page.locator('.scenario-list li').count(),1);
   await page.getByLabel('Search scenarios',{exact:true}).fill('');
   await page.setViewportSize({width:390,height:844});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
@@ -72,8 +75,7 @@ test('upload, draft, review, edit and download a framework-specific plan', {time
   assert.deepEqual(plan.requirements.map(r => r.approved),[true,false]);
 });
 
-
-test('public demo preserves the guided tour and recorded regression evidence', {timeout:60000}, async t=>{
+test('public demo shows recorded bugs, then a sample review, export and tour', {timeout:60000}, async t=>{
   const server=spawn('python',['-m','uvicorn','backend.app:app','--port','4173'],{env:{...process.env,PUBLIC_DEMO:'true',PRIVATE_DEMO_AUTH:'false',OPENAI_API_KEY:''}});
   t.after(async()=>{if(server.exitCode===null){server.kill();await once(server,'exit');}});
   const deadline=Date.now()+15000;
@@ -85,17 +87,30 @@ test('public demo preserves the guided tour and recorded regression evidence', {
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined});
   t.after(()=>browser.close());
   const page=await browser.newPage();
-  await page.addInitScript(()=>localStorage.setItem('tourSeen:prd-demo','1'));
   await page.goto('http://127.0.0.1:4173');
-  await page.getByLabel('Expected text for step 4',{exact:true}).waitFor();
+  const report=page.getByLabel('Recorded test report');
+  await report.getByText('10 of 11 requirements passed.').waitFor();
+  await page.getByLabel('Nothing is broken').check();
+  await report.getByText('11 of 11 requirements passed.').waitFor();
+  await page.getByLabel('Refreshing the page loses the quote').check();
+  await report.getByText('The price was gone after a refresh.').waitFor();
+  await report.getByText('See the evidence').click();
+  await page.waitForFunction(()=>{const img=document.querySelector('.finding img');return img?.complete&&img.naturalWidth>0;});
   assert.equal(await page.getByRole('button',{name:'Saved workspace',exact:true}).count(),0);
-  await page.getByRole('button',{name:'Take the tour',exact:true}).first().click();
+  await page.setViewportSize({width:390,height:844});
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
+
+  await page.getByRole('button',{name:'Try it with a sample PRD'}).click();
+  await page.getByText('Check that error says Enter your postcode',{exact:true}).waitFor();
+  const approval=page.getByRole('checkbox');
+  await approval.check();
+  await page.getByRole('button',{name:'Review the next one'}).click();
+  await page.getByText('Type 12345 into postcode',{exact:true}).waitFor();
+  assert.equal(await approval.isChecked(),false);
+  await page.getByRole('button',{name:'Download 1 test file (.zip)'}).waitFor();
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
+  await page.getByRole('button',{name:'Take the tour',exact:true}).click();
   await page.locator('.tour-tip').waitFor();
   await page.getByRole('button',{name:'Skip',exact:true}).click();
-  await page.getByRole('button',{name:/Regression caught/}).click();
-  const screenshot=page.getByAltText('Failure screenshot for AC-1');
-  await screenshot.scrollIntoViewIfNeeded();
-  await page.waitForFunction(()=>{const img=document.querySelector('.report img');return img?.complete&&img.naturalWidth>0;});
-  assert.match(await page.getByLabel('Sample test report').innerText(),/Failed/);
   assert.equal((await page.request.get('http://127.0.0.1:4173/api/workspace/runs')).status(),404);
 });

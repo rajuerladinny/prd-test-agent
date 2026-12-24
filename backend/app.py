@@ -153,6 +153,16 @@ def demo_plan():
     return FileResponse(ROOT / "examples/plan.json", media_type="application/json")
 
 
+@app.get("/home-insurance.md")
+def insurance_prd():
+    return FileResponse(ROOT / "examples/home-insurance.md", media_type="text/plain")
+
+
+@app.get("/home-insurance-plan.json")
+def insurance_plan():
+    return FileResponse(ROOT / "examples/home-insurance-plan.json", media_type="application/json")
+
+
 @app.get("/api/demo")
 def demo_info():
     return {"public_demo": public_demo.enabled()}
