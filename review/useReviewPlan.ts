@@ -3,6 +3,11 @@ import { validate } from '../scripts/core.mjs';
 import type { Editor, Framework, Scenario } from './types';
 import { request } from './api';
 
+const SAMPLES = {
+  insurance: ['/home-insurance.md', '/home-insurance-plan.json'],
+  orders: ['/feature.md', '/plan.json'],
+} as const;
+
 function editors(scenarios: Scenario[]): Editor[] {
   return scenarios.map(row => ({ ...row, approved: false, source: JSON.stringify(row.steps, null, 2) }));
 }
@@ -23,7 +28,7 @@ export function useReviewPlan() {
     setNotice('');
   }
 
-  async function load(mode: 'demo' | 'draft' | File) {
+  async function load(mode: keyof typeof SAMPLES | 'draft' | File) {
     invalidate();
     const version = revision.current;
     setBusy(true);
@@ -33,10 +38,11 @@ export function useReviewPlan() {
         if (version === revision.current) setPrd(contents);
         return;
       }
-      if (mode === 'demo') {
+      if (mode !== 'draft') {
+        const [requirements, steps] = SAMPLES[mode];
         const [markdown, plan] = await Promise.all([
-          request('/feature.md').then(r => r.text()),
-          request('/plan.json').then(r => r.json())
+          request(requirements).then(r => r.text()),
+          request(steps).then(r => r.json())
         ]);
         if (version !== revision.current) return;
         setPrd(markdown);
