@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { StepBuilder } from '../components/StepBuilder';
 import type { PlannedScenario } from './types';
 
 interface Props {
@@ -29,7 +30,7 @@ export function ScenarioApproval({scenario,busy,save}: Props) {
         <label>HTML preview file<input required placeholder="demo/index.html" value={file} onChange={e=>setFile(e.target.value)}/></label>
         <label>Final test ID<input required pattern="[a-zA-Z0-9_-]{1,100}" value={testId} onChange={e=>setTestId(e.target.value)}/></label>
         <label>Expected visible text<input required maxLength={1000} value={expected} onChange={e=>setExpected(e.target.value)}/></label>
-        <label>Approved interactions<textarea rows={4} value={steps} onChange={e=>setSteps(e.target.value)}/></label>
+        <StepBuilder source={steps} onChange={setSteps} format="interaction" label="Approved interactions"/>
         <p>Use ordered click, reload, or text steps. The saved approval binds this exact content to the commit.</p>
         <button>Approve and save scenario</button>
       </fieldset>
@@ -37,3 +38,4 @@ export function ScenarioApproval({scenario,busy,save}: Props) {
     {error && <p role="alert">{error}</p>}
   </article>;
 }
+

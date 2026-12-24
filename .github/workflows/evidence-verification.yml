@@ -1,5 +1,6 @@
 name: Live artifact verification
 on:
+  workflow_dispatch:
   pull_request:
     paths: ['backend/orchestration/verified_artifact.py', 'backend/orchestration/result_artifact_parser.py', 'scripts/evidence_contract_fixture.py', 'scripts/approved*', 'scripts/fetch-approved-framework-batch.py', 'backend/orchestration/approved_playwright.py', 'backend/orchestration/migrations/003_scenario_approvals.sql', '.github/workflows/evidence-*.yml']
   push:
@@ -14,8 +15,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 16
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - run: python -m pip install -r backend/requirements.txt
