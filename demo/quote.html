@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Home insurance quote (sample)</title>
+<style>
+  :root { --ink:#1b2a33; --muted:#5a6b75; --line:#cbd5da; --brand:#0b5c5a; --error:#a3231b; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.5 system-ui,sans-serif; color:var(--ink); background:#eef3f3; }
+  main { max-width:640px; margin:0 auto; padding:24px 16px 48px; }
+  h1 { margin:0 0 4px; font-size:1.75rem; line-height:1.2; }
+  .note { margin:0 0 20px; color:var(--muted); }
+  form, .result { background:#fff; border:1px solid var(--line); border-radius:8px; padding:20px; }
+  .field { margin-bottom:16px; }
+  .field > label, legend { display:block; margin-bottom:4px; font-weight:600; }
+  input[type=text], input[type=number], select { width:100%; padding:10px; font:inherit; color:inherit; background:#fff; border:1px solid #7b8b94; border-radius:4px; }
+  fieldset { border:0; margin:0 0 16px; padding:0; }
+  .choice { display:flex; gap:10px; align-items:flex-start; padding:6px 0; }
+  .choice input { width:20px; height:20px; margin:2px 0 0; flex:none; accent-color:var(--brand); }
+  button { width:100%; padding:12px; font:inherit; font-weight:600; color:#fff; background:var(--brand); border:0; border-radius:4px; cursor:pointer; }
+  :focus-visible { outline:3px solid #e0a100; outline-offset:2px; }
+  .error { margin:0 0 16px; padding:10px 12px; color:var(--error); background:#fdf0ef; border-left:4px solid var(--error); }
+  .result { margin-top:16px; }
+  .result p { margin:0; }
+  .price { font-size:2rem; font-weight:700; font-variant-numeric:tabular-nums; }
+  [hidden] { display:none !important; }
+</style>
+<main>
+  <h1>Home insurance quote</h1>
+  <p class="note">Sample page for PRD Test Agent. The insurer, rules and prices are invented.</p>
+  <form id="quote" novalidate>
+    <div class="field"><label for="postcode">Postcode</label>
+      <input id="postcode" type="text" autocomplete="off" data-testid="postcode"></div>
+    <div class="field"><label for="type">Property type</label>
+      <select id="type" data-testid="property-type"><option>House</option><option>Bungalow</option><option>Flat</option></select></div>
+    <div class="field" id="roof-field" data-testid="roof-field"><label for="roof">Roof type</label>
+      <select id="roof" data-testid="roof"><option>Pitched</option><option>Flat roof</option></select></div>
+    <div class="field"><label for="bedrooms">Bedrooms</label>
+      <select id="bedrooms" data-testid="bedrooms"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
+    <div class="field"><label for="rebuild">Rebuild cost (£)</label>
+      <input id="rebuild" type="number" inputmode="numeric" data-testid="rebuild-cost"></div>
+    <fieldset><legend>Claims in the last 5 years</legend>
+      <label class="choice"><input type="radio" name="claims" value="0" data-testid="claims-none" checked> None</label>
+      <label class="choice"><input type="radio" name="claims" value="1" data-testid="claims-some"> 1 or 2</label>
+      <label class="choice"><input type="radio" name="claims" value="3" data-testid="claims-many"> 3 or more</label>
+    </fieldset>
+    <div class="field"><label for="excess">Voluntary excess</label>
+      <select id="excess" data-testid="excess"><option value="250">£250</option><option value="500">£500</option></select></div>
+    <label class="choice"><input id="contents" type="checkbox" data-testid="contents"> Add contents cover</label>
+    <label class="choice"><input id="confirm" type="checkbox" data-testid="confirm"> I confirm these details are correct</label>
+    <p class="error" id="error" role="alert" data-testid="error" hidden></p>
+    <button type="submit" data-testid="get-quote">Get my quote</button>
+  </form>
+  <section class="result" aria-live="polite" data-testid="result" hidden>
+    <p id="outcome" data-testid="outcome"></p>
+    <p class="price" id="price" data-testid="price"></p>
+  </section>
+</main>
+<script>
+const field = id => document.getElementById(id);
+const result = document.querySelector('.result');
+const POSTCODE = /^[A-Z]{1,2}[0-9][A-Z0-9]? ?[0-9][A-Z]{2}$/i;
+
+function answers() {
+  return {
+    postcode: field('postcode').value.trim(), type: field('type').value,
+    bedrooms: Number(field('bedrooms').value), rebuild: Number(field('rebuild').value),
+    claims: Number(document.querySelector('[name=claims]:checked').value),
+    excess: Number(field('excess').value), contents: field('contents').checked, confirmed: field('confirm').checked
+  };
+}
+function problem(a) {
+  if (!a.postcode) return 'Enter your postcode';
+  if (!POSTCODE.test(a.postcode)) return 'Enter a valid UK postcode';
+  if (!(a.rebuild > 0)) return 'Enter the rebuild cost';
+  if (!a.confirmed) return 'Confirm that your details are correct';
+  return '';
+}
+// Prices are in pence so that discounts never leave rounding errors.
+function decide(a) {
+  if (a.claims >= 3) return {outcome: 'Sorry, we cannot offer you cover'};
+  if (a.rebuild > 1000000) return {outcome: 'Call us to finish this quote'};
+  let pence = {House: 15000, Bungalow: 16500, Flat: 11000}[a.type] + a.bedrooms * 1200;
+  if (a.claims > 0) pence = pence * 120 / 100;
+  if (a.contents) pence += 6000;
+  if (a.excess === 500) pence = pence * 90 / 100;
+  return {outcome: 'Your yearly price', price: '£' + (Math.round(pence) / 100).toFixed(2)};
+}
+function show(quote) {
+  result.hidden = !quote;
+  field('outcome').textContent = quote?.outcome ?? '';
+  field('price').textContent = quote?.price ?? '';
+  field('price').hidden = !quote?.price;
+}
+function showRoof() { field('roof-field').hidden = field('type').value === 'Flat'; }
+
+field('type').addEventListener('change', showRoof);
+field('quote').addEventListener('submit', event => {
+  event.preventDefault();
+  const a = answers();
+  const message = problem(a);
+  field('error').textContent = message;
+  field('error').hidden = !message;
+  const quote = message ? null : decide(a);
+  show(quote);
+  if (quote) sessionStorage.setItem('quote', JSON.stringify(quote));
+  else sessionStorage.removeItem('quote');
+});
+showRoof();
+show(JSON.parse(sessionStorage.getItem('quote')));
+</script>
+</html>

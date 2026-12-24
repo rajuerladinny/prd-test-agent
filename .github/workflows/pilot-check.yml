@@ -7,7 +7,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Serve this revision of the sample feature
         shell: bash
         run: |
@@ -19,3 +19,9 @@ jobs:
           plan: examples/plan.json
           preview-url: http://127.0.0.1:4175
           artifact-name: pilot-feature-evidence
+      - uses: ./
+        with:
+          prd: examples/home-insurance.md
+          plan: examples/home-insurance-plan.json
+          preview-url: http://127.0.0.1:4175
+          artifact-name: pilot-insurance-evidence

@@ -96,6 +96,17 @@ def config_problems() -> list[str]:
             problems.append("ORCHESTRATION_RUNNER_READ_TOKEN must differ from ORCHESTRATION_API_TOKEN.")
     if bool(os.getenv("WRITEBACK_GITHUB_TOKEN")) != bool(os.getenv("WRITEBACK_REPOSITORIES", "").strip()):
         problems.append("Set both WRITEBACK_GITHUB_TOKEN and WRITEBACK_REPOSITORIES to enable GitHub writeback.")
+    if _enabled("ENABLE_GITHUB_APP"):
+        from .orchestration.github_app import config_problems as github_app_problems
+
+        if not _enabled("ENABLE_ORCHESTRATION"):
+            problems.append("ENABLE_GITHUB_APP needs ENABLE_ORCHESTRATION (connections are saved in the workspace).")
+        if not _enabled("PRIVATE_DEMO_AUTH"):
+            problems.append("ENABLE_GITHUB_APP needs PRIVATE_DEMO_AUTH, so GitHub can return to a signed-in browser.")
+        missing = github_app_problems()
+        if missing:
+            problems.append("ENABLE_GITHUB_APP is on but these settings are missing or invalid: "
+                            + ", ".join(missing) + ".")
     if bool(os.getenv("OPENAI_API_KEY")) != bool(os.getenv("OPENAI_MODEL")):
         problems.append("Set both OPENAI_API_KEY and OPENAI_MODEL to enable AI-assisted drafting.")
     return problems
@@ -108,6 +119,7 @@ def features() -> dict:
         "ai_drafting": bool(os.getenv("OPENAI_API_KEY") and os.getenv("OPENAI_MODEL")),
         "github_writeback": bool(os.getenv("WRITEBACK_GITHUB_TOKEN") and os.getenv("WRITEBACK_REPOSITORIES", "").strip()),
         "evidence_verification": bool(os.getenv("GITHUB_ACTIONS_READ_TOKEN") and os.getenv("EVIDENCE_REPOSITORY")),
+        "github_app": _enabled("ENABLE_GITHUB_APP"),
     }
 
 
