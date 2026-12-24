@@ -3,7 +3,7 @@ WORKDIR /build
 COPY package*.json ./
 RUN npm ci --ignore-scripts
 COPY review review
-COPY scripts/core.mjs scripts/core.d.mts scripts/
+COPY scripts/core.mjs scripts/core.d.mts scripts/specs.mjs scripts/specs.d.mts scripts/
 RUN npm run build:ui
 
 FROM python:3.12-slim

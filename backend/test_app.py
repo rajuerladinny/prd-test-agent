@@ -4,7 +4,7 @@ from unittest.mock import AsyncMock, patch
 from fastapi.testclient import TestClient
 
 from .app import app
-from .drafting import ProviderError
+from .drafting import ProviderError, criteria
 
 ORIGIN = {"Origin": "http://127.0.0.1:4173"}
 BODY = {"prd": "# Feature\n## Acceptance criteria\n- First\n- Second\n## Notes\n- Ignore"}
@@ -32,3 +32,6 @@ class DraftApiTests(unittest.TestCase):
     def test_health_and_sample(self):
         self.assertEqual(self.client.get("/health").json(), {"status": "ok"})
         self.assertEqual(self.client.get("/plan.json").status_code, 200)
+        prd = self.client.get("/home-insurance.md").text
+        plan = self.client.get("/home-insurance-plan.json").json()["requirements"]
+        self.assertEqual([row["text"] for row in plan], criteria(prd))
