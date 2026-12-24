@@ -1,0 +1,115 @@
+{
+  "framework": "playwright",
+  "requirements": [
+    {"text": "A customer who leaves the postcode empty is asked to enter it.", "approved": true, "steps": [
+      ["open", "/quote.html"],
+      ["click", "get-quote"],
+      ["text", "error", "Enter your postcode"]
+    ]},
+    {"text": "A postcode that is not in UK format is rejected.", "approved": true, "steps": [
+      ["open", "/quote.html"],
+      ["fill", "postcode", "12345"],
+      ["select", "property-type", "House"],
+      ["select", "bedrooms", "3"],
+      ["fill", "rebuild-cost", "320000"],
+      ["check", "confirm"],
+      ["click", "get-quote"],
+      ["text", "error", "Enter a valid UK postcode"]
+    ]},
+    {"text": "A 3 bedroom house with no claims and a £250 excess costs £186.00 a year.", "approved": true, "steps": [
+      ["open", "/quote.html"],
+      ["fill", "postcode", "AB10 1AA"],
+      ["select", "property-type", "House"],
+      ["select", "bedrooms", "3"],
+      ["fill", "rebuild-cost", "320000"],
+      ["check", "claims-none"],
+      ["select", "excess", "£250"],
+      ["check", "confirm"],
+      ["click", "get-quote"],
+      ["text", "price", "£186.00"]
+    ]},
+    {"text": "Adding contents cover raises that price to £246.00.", "approved": true, "steps": [
+      ["open", "/quote.html"],
+      ["fill", "postcode", "AB10 1AA"],
+      ["select", "property-type", "House"],
+      ["select", "bedrooms", "3"],
+      ["fill", "rebuild-cost", "320000"],
+      ["check", "contents"],
+      ["check", "confirm"],
+      ["click", "get-quote"],
+      ["text", "price", "£246.00"]
+    ]},
+    {"text": "Choosing a £500 excess lowers that price to £167.40.", "approved": true, "steps": [
+      ["open", "/quote.html"],
+      ["fill", "postcode", "AB10 1AA"],
+      ["select", "property-type", "House"],
+      ["select", "bedrooms", "3"],
+      ["fill", "rebuild-cost", "320000"],
+      ["select", "excess", "£500"],
+      ["check", "confirm"],
+      ["click", "get-quote"],
+      ["text", "price", "£167.40"]
+    ]},
+    {"text": "One or two claims in the last 5 years raise that price to £223.20.", "approved": true, "steps": [
+      ["open", "/quote.html"],
+      ["fill", "postcode", "AB10 1AA"],
+      ["select", "property-type", "House"],
+      ["select", "bedrooms", "3"],
+      ["fill", "rebuild-cost", "320000"],
+      ["check", "claims-some"],
+      ["check", "confirm"],
+      ["click", "get-quote"],
+      ["text", "price", "£223.20"]
+    ]},
+    {"text": "Three or more claims in the last 5 years mean no cover is offered and no price is shown.", "approved": true, "steps": [
+      ["open", "/quote.html"],
+      ["fill", "postcode", "AB10 1AA"],
+      ["select", "property-type", "House"],
+      ["select", "bedrooms", "3"],
+      ["fill", "rebuild-cost", "320000"],
+      ["check", "claims-many"],
+      ["check", "confirm"],
+      ["click", "get-quote"],
+      ["text", "outcome", "Sorry, we cannot offer you cover"],
+      ["hidden", "price"]
+    ]},
+    {"text": "A rebuild cost above £1,000,000 asks the customer to call and shows no price.", "approved": true, "steps": [
+      ["open", "/quote.html"],
+      ["fill", "postcode", "AB10 1AA"],
+      ["select", "property-type", "House"],
+      ["select", "bedrooms", "3"],
+      ["fill", "rebuild-cost", "1000001"],
+      ["check", "confirm"],
+      ["click", "get-quote"],
+      ["text", "outcome", "Call us to finish this quote"],
+      ["hidden", "price"]
+    ]},
+    {"text": "A customer who chooses a flat is not asked about the roof.", "approved": true, "steps": [
+      ["open", "/quote.html"],
+      ["select", "property-type", "Flat"],
+      ["hidden", "roof-field"]
+    ]},
+    {"text": "A customer who has not confirmed their details gets no price.", "approved": true, "steps": [
+      ["open", "/quote.html"],
+      ["fill", "postcode", "AB10 1AA"],
+      ["select", "property-type", "House"],
+      ["select", "bedrooms", "3"],
+      ["fill", "rebuild-cost", "320000"],
+      ["click", "get-quote"],
+      ["text", "error", "Confirm that your details are correct"],
+      ["hidden", "result"]
+    ]},
+    {"text": "A customer who refreshes the page keeps their quote.", "approved": true, "steps": [
+      ["open", "/quote.html"],
+      ["fill", "postcode", "AB10 1AA"],
+      ["select", "property-type", "House"],
+      ["select", "bedrooms", "3"],
+      ["fill", "rebuild-cost", "320000"],
+      ["check", "confirm"],
+      ["click", "get-quote"],
+      ["text", "price", "£186.00"],
+      ["reload"],
+      ["text", "price", "£186.00"]
+    ]}
+  ]
+}

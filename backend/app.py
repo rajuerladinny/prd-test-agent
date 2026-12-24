@@ -16,6 +16,7 @@ from .orchestration.writeback import router as writeback_router
 from .workspace import router as workspace_router
 from .github_app_setup import router as github_app_setup_router
 from .orchestration.github_app_service import router as github_app_router
+from .repository_preview import router as repository_preview_router
 
 ROOT = Path(__file__).resolve().parents[1]
 LIMIT = 100_000
@@ -27,9 +28,27 @@ for noisy in ("httpx", "httpcore"):
     logging.getLogger(noisy).setLevel(logging.WARNING)
 
 
+def setup_workspace_on_start() -> None:
+    """Apply the (idempotent) workspace migrations at startup.
+
+    Hosts such as Render's free plan have no shell for running setup by hand.
+    Turn off with WORKSPACE_AUTO_SETUP=false. A failure is logged, never fatal:
+    /ready then reports the database problem.
+    """
+    if (os.getenv("ENABLE_ORCHESTRATION", "false").lower() != "true" or not os.getenv("ORCHESTRATION_DATABASE_URL")
+            or os.getenv("WORKSPACE_AUTO_SETUP", "true").lower() == "false"):
+        return
+    try:
+        from .setup_workspace import setup
+        setup()
+    except Exception as exc:  # never log the connection string or error text, which may contain it
+        logging.getLogger("prd_test_agent").warning("Workspace setup at startup failed: %s", type(exc).__name__)
+
+
 @asynccontextmanager
 async def lifespan(_app):
     warn_on_startup()
+    setup_workspace_on_start()
     yield
 
 
@@ -88,6 +107,7 @@ app.include_router(writeback_router)
 app.include_router(workspace_router)
 app.include_router(github_app_setup_router)
 app.include_router(github_app_router)
+app.include_router(repository_preview_router)
 
 
 @app.get("/health")
@@ -131,6 +151,16 @@ def demo_prd():
 @app.get("/plan.json")
 def demo_plan():
     return FileResponse(ROOT / "examples/plan.json", media_type="application/json")
+
+
+@app.get("/home-insurance.md")
+def insurance_prd():
+    return FileResponse(ROOT / "examples/home-insurance.md", media_type="text/plain")
+
+
+@app.get("/home-insurance-plan.json")
+def insurance_plan():
+    return FileResponse(ROOT / "examples/home-insurance-plan.json", media_type="application/json")
 
 
 @app.get("/api/demo")
