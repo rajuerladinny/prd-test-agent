@@ -18,8 +18,12 @@ const results=[];
 try{
   let baseURL=process.env.TARGET_URL;
   if(!baseURL){
-    const html=await readFile('demo/index.html');
-    server=http.createServer((req,res)=>{res.setHeader('Content-Type','text/html');res.end(html)});
+    const pages={'/quote.html':await readFile('demo/quote.html')};
+    const home=await readFile('demo/index.html');
+    server=http.createServer((req,res)=>{
+      res.setHeader('Content-Type','text/html; charset=utf-8');
+      res.end(pages[new URL(req.url,'http://demo.local').pathname]??home);
+    });
     await new Promise(r=>server.listen(0,'127.0.0.1',r));
     baseURL='http://127.0.0.1:'+server.address().port;
   }

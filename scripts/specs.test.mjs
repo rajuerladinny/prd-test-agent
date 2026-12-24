@@ -35,6 +35,22 @@ test('generated JavaScript files are valid syntax', () => {
   execFileSync(process.execPath, ['--check', file]);
 });
 
+test('form steps are written for each framework and values stay data', () => {
+  const value = '`${process.exit(1)}`"); //';
+  const form = [['open', '/'], ['fill', 'postcode', value], ['select', 'excess', '£250'], ['check', 'confirm'], ['text', 'price', '£186.00']];
+  const pw = renderSpec('playwright', 'Quote', form, 0).content;
+  assert.ok(pw.includes('getByTestId("postcode").fill(' + JSON.stringify(value) + ')'));
+  assert.ok(pw.includes('selectOption({ label: "£250" })'));
+  assert.ok(pw.includes('getByTestId("confirm").check()'));
+  const cy = renderSpec('cypress', 'Quote', form, 0).content;
+  assert.ok(cy.includes('.clear().type(' + JSON.stringify(value) + ', { parseSpecialCharSequences: false })'));
+  assert.ok(cy.includes('.select("£250")') && cy.includes('.check()'));
+  const file = join(mkdtempSync(join(tmpdir(), 'form-')), 'check.mjs');
+  writeFileSync(file, renderSpec('selenium', 'Quote', form, 0).content);
+  execFileSync(process.execPath, ['--check', file]);
+  assert.throws(() => renderSpec('playwright', 'x', [['open', '/'], ['fill', 'postcode']], 0), /Add a value/);
+});
+
 test('PRD text cannot become code', () => {
   const hostile = 'x"); process.exit(1); //\n*/ evil()';
   const out = renderSpec('playwright', hostile, [['open', '/'], ['text', 'status', hostile]], 0).content;

@@ -27,8 +27,9 @@ backend/                     FastAPI service
   orchestration/             Multi-step workflow (see below)
   test_*.py                  Python test suites (unittest)
 review/                      React app
-  main.tsx                   Quick draft and Saved workspace tabs
-  components/                Quick draft: requirements form, scenario editor, framework picker
+  main.tsx                   Overview, Design tests and Saved workspace pages
+  overview/                  First page: purpose, planted-bug explorer, flow and comparison
+  components/                Design tests: requirements form, scenario review and editor, export
   workspace/                 Saved workspace: requirement review, scenario approval, evidence, writeback
 scripts/                     Node runners and CI fixtures
   run.mjs                    CLI runner for a reviewed plan (npm test)
@@ -36,8 +37,10 @@ scripts/                     Node runners and CI fixtures
   approved-*.mjs             Runners for approved, revision-bound scenarios in GitHub Actions
   prepare-pilot.mjs, pilot-summary.mjs   Composite action steps
   *_fixture.py, fetch-*.py   CI fixtures and runner-side contract fetchers
-demo/index.html              Bundled order page used by the demo and the regression exercise
-examples/                    Example PRD and reviewed plan
+  quote-bugs.mjs, quote-run.mjs, record-sample-report.mjs   Planted insurance bugs and the recorded runs on the Overview page
+demo/index.html              Bundled order page used by the regression exercise
+demo/quote.html              Made-up home insurance quote page
+examples/                    Example PRDs, reviewed plans and recorded runs
 docs/                        Guide, architecture and one document per milestone
 .github/workflows/           CI, approved execution and evidence workflows
 action.yml                   Composite GitHub Action for team pilots
