@@ -33,7 +33,7 @@ test('private saved workflow persists reviewed scenarios and verified evidence',
   const page=await context.newPage();
   await page.goto('http://127.0.0.1:4173');
   await page.getByRole('button',{name:'Saved workspace',exact:true}).click();
-  await page.getByLabel('Repository (owner/name)',{exact:true}).fill(process.env.GITHUB_REPOSITORY);
+  await page.getByLabel('GitHub repository',{exact:true}).fill(process.env.GITHUB_REPOSITORY);
   await page.getByLabel('Saved run requirements',{exact:true}).fill('## Acceptance criteria\n- A newly opened order displays Pending.');
   const created=page.waitForResponse(r=>r.url().endsWith('/api/orchestration/runs') && r.request().method()==='POST');
   await page.getByRole('button',{name:'Analyze and save run',exact:true}).click();
@@ -47,6 +47,11 @@ test('private saved workflow persists reviewed scenarios and verified evidence',
     console.error('Workspace state:', await page.locator('main').innerText());
     throw error;
   }
+  await page.getByLabel('Search saved runs',{exact:true}).fill(run.id);
+  assert.equal(await page.locator('.run-history li').count(),1);
+  await page.getByLabel('Search saved runs',{exact:true}).fill('no-matching-run');
+  assert.equal(await page.locator('.run-history li').count(),0);
+  await page.getByLabel('Search saved runs',{exact:true}).fill('');
   await page.getByRole('button',{name:'Save requirement review',exact:true}).click();
   await page.getByRole('button',{name:'Approve run and lock requirement review',exact:true}).click();
   const article=page.locator('article').filter({has:page.getByRole('heading',{name:'REQ-001-POSITIVE',exact:true})}).first();
@@ -54,12 +59,27 @@ test('private saved workflow persists reviewed scenarios and verified evidence',
   await article.getByLabel('HTML preview file',{exact:true}).fill('demo/index.html');
   await article.getByLabel('Final test ID',{exact:true}).fill('status');
   await article.getByLabel('Expected visible text',{exact:true}).fill('Pending');
+  await article.getByRole('button',{name:'Add step',exact:false}).click();
+  await article.getByLabel('Action for step 1',{exact:true}).selectOption('text');
+  await article.getByLabel('Target for step 1',{exact:true}).fill('status');
+  await article.getByLabel('Expected text for step 1',{exact:true}).fill('Pending');
+  await article.getByRole('button',{name:'Add step',exact:false}).click();
+  await article.getByLabel('Action for step 2',{exact:true}).selectOption('reload');
   await article.getByRole('button',{name:'Approve and save scenario',exact:true}).click();
   await page.getByText('Run this single scenario in GitHub Actions at the approved commit, then enter its run and artifact IDs.',{exact:true}).waitFor();
+  const traceDownload=page.waitForEvent('download');
+  await page.getByRole('button',{name:'Download traceability',exact:true}).click();
+  const trace=JSON.parse(await readFile(await (await traceDownload).path(),'utf8'));
+  assert.equal(trace.run_id,run.id);
+  assert.equal(trace.rows[0].review,'approved');
+  assert.equal(trace.rows[0].approvals.length,1);
+  assert.deepEqual(trace.rows[0].receipts,[]);
   const exported=await fetch('http://127.0.0.1:4173/api/orchestration/runs/'+run.id+'/playwright/REQ-001-POSITIVE/approved/'+revision,
     {headers:{Authorization:'Bearer ci-runner-service'}});
   assert.equal(exported.status,200);
-  await writeFile('workspace-contract.json',await exported.text());
+  const contract=await exported.json();
+  assert.deepEqual(contract.scenario.interactions,[{action:'text',test_id:'status',expected_text:'Pending'},{action:'reload'}]);
+  await writeFile('workspace-contract.json',JSON.stringify(contract));
   if(metadata){
     await page.getByLabel('GitHub Actions run ID',{exact:true}).fill(String(metadata.run_id));
     await page.getByLabel('GitHub artifact ID',{exact:true}).fill(String(metadata.artifact_id));
@@ -89,3 +109,4 @@ test('private saved workflow persists reviewed scenarios and verified evidence',
   assert.ok(!html.includes('ci-owner-service'));
   assert.ok(!html.includes('ci-runner-service'));
 });
+

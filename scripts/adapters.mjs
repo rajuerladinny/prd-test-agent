@@ -18,6 +18,9 @@ export function generate(framework, id, steps) {
         case 'open': return 'await page.goto(' + value + ')';
         case 'reload': return 'await page.reload()';
         case 'click': return 'await ' + locator + '.click()';
+        case 'fill': return 'await ' + locator + '.fill(' + text + ')';
+        case 'select': return 'await ' + locator + '.selectOption({label:' + text + '})';
+        case 'check': return 'await ' + locator + '.check()';
         case 'hidden': return 'await ' + locator + '.waitFor({state:"hidden"})';
         case 'text': return 'await assertText(' + locator + ', ' + text + ')';
       }
@@ -28,6 +31,9 @@ export function generate(framework, id, steps) {
         case 'open': return 'cy.visit(' + value + ')';
         case 'reload': return 'cy.reload()';
         case 'click': return 'cy.get(' + css + ').click()';
+        case 'fill': return 'cy.get(' + css + ').clear().type(' + text + ', {parseSpecialCharSequences:false})';
+        case 'select': return 'cy.get(' + css + ').select(' + text + ')';
+        case 'check': return 'cy.get(' + css + ').check()';
         case 'hidden': return 'cy.get("body").should(body => expect(body.find(' + css + ').filter(":visible")).to.have.length(0))';
         case 'text': return 'cy.get(' + css + ').should("be.visible").should(el => expect(el.text().trim()).to.equal(' + text + '))';
       }
@@ -36,13 +42,16 @@ export function generate(framework, id, steps) {
       case 'open': return 'await driver.get(new URL(' + value + ', baseURL).href)';
       case 'reload': return 'await driver.navigate().refresh()';
       case 'click': return 'await (await visible(driver, ' + css + ')).click()';
+      case 'fill': return 'await fillField(driver, ' + css + ', ' + text + ')';
+      case 'select': return 'await selectLabel(driver, ' + css + ', ' + text + ')';
+      case 'check': return 'await checkBox(driver, ' + css + ')';
       case 'hidden': return 'await waitHidden(driver, ' + css + ')';
       case 'text': return 'await expectText(driver, ' + css + ', ' + text + ')';
     }
   });
   const body = lines.map(line => '  ' + line + ';').join('\n');
   if (framework === 'cypress') return 'it(' + JSON.stringify(id) + ', () => {\n' + body + '\n});\n';
-  if (framework === 'selenium') return 'import type { WebDriver } from "selenium-webdriver";\nimport { visible, waitHidden, expectText } from "../../scripts/selenium.mjs";\nexport async function run(driver: WebDriver, baseURL: string) {\n' + body + '\n}\n';
+  if (framework === 'selenium') return 'import type { WebDriver } from "selenium-webdriver";\nimport { visible, waitHidden, expectText, fillField, selectLabel, checkBox } from "../../scripts/selenium.mjs";\nexport async function run(driver: WebDriver, baseURL: string) {\n' + body + '\n}\n';
   return 'import type { Page } from "playwright";\nimport { assertText } from "../../scripts/assertions.mjs";\nexport async function run(page: Page) {\n' + body + '\n}\n';
 }
 

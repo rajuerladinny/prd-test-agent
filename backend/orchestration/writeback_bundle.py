@@ -15,6 +15,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from .spec_files import render as render_spec
+
 # Everything this feature writes lives under this folder of the target repository.
 ROOT = "qa/prd-test-agent"
 MAX_FILE_BYTES = 200_000
@@ -140,11 +142,29 @@ def build_bundle(run: dict, review_rows: list[dict], approvals: list[dict], repo
                 f"{'verified' if receipt.get('generated_test_execution_verified') else 'not verified'} | {outcomes} |")
     else:
         lines.append("No verified evidence yet. The approved scenarios have not been executed and verified.")
+    # One runnable test file per approved scenario, in the run's framework.
+    test_files: list[BundleFile] = []
+    revisions_per_scenario: dict[str, int] = {}
+    for scenario in scenarios:
+        revisions_per_scenario[scenario["scenario_id"]] = revisions_per_scenario.get(scenario["scenario_id"], 0) + 1
+    for scenario in scenarios:
+        name, content = render_spec(run["framework"], scenario)
+        if revisions_per_scenario[scenario["scenario_id"]] > 1:
+            # Approved at several code revisions: keep one file per revision, labelled.
+            stem, dot, ext = name.partition(".")
+            name = f"{stem}-{str(scenario['revision'])[:7]}{dot}{ext}"
+        test_files.append(BundleFile(path=f"{ROOT}/{run_id}/tests/{name}", content=content))
+    lines += ["", "## Test files", "",
+              f"One {md(run['framework'])} test per approved scenario, in `tests/` next to this file. "
+              "Each runs exactly the approved steps. Move them into your test folder and set the base URL "
+              "to where your app runs.", ""]
+    lines += [f"- `tests/{f.path.rsplit('/', 1)[1]}`" for f in test_files]
     lines += ["", "Full machine-readable details are in `traceability.json` next to this file.", ""]
 
     files = [
         BundleFile(path=f"{ROOT}/{run_id}/README.md", content="\n".join(lines)),
         BundleFile(path=f"{ROOT}/{run_id}/traceability.json", content=_canonical(traceability)),
+        *test_files,
     ]
     for item in files:
         if len(item.content.encode()) > MAX_FILE_BYTES:

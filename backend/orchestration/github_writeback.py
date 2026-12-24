@@ -49,7 +49,7 @@ def allowed_repository(repository: str, allowlist: str) -> bool:
 
 def _check(response: httpx.Response, action: str) -> dict:
     if response.status_code in (401, 403):
-        raise WritebackError(f"GitHub refused to {action}. Check the writeback token's repository access.")
+        raise WritebackError(f"GitHub refused to {action}. Check that the app or token still has access to this repository.")
     if response.status_code == 404:
         raise WritebackError(f"GitHub could not find what was needed to {action}.")
     if response.status_code >= 400:
@@ -128,6 +128,7 @@ async def open_draft_pull_request(bundle: WritebackBundle, base_branch: str, tok
             f"- Requirements approved: {bundle.approved_requirements}",
             f"- Scenarios approved: {bundle.approved_scenarios}",
             f"- Verified evidence receipts: {bundle.verified_reports}",
+            f"- Test files added: {sum('/tests/' in f.path for f in bundle.files)} ({bundle.framework})",
             "",
             f"The full report is in `{ROOT}/{bundle.run_id}/README.md`.",
             "",
