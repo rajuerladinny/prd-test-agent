@@ -4,7 +4,7 @@
 
 ### Added
 - **Draft from the page**: `npm run draft` reads a PRD and a page (URL or HTML file), and writes `plan.json` with every test unapproved. It works with Anthropic or OpenAI keys, has a spending limit per run, and leaves a test empty with the reason when the page cannot prove it. No server or database.
-- `npm run measure:draft` reports how many drafted demo tests pass without editing and which planted bugs they catch.
+- `npm run measure:draft` reports how many drafted demo tests pass without editing and which planted bugs they catch. The **Measure AI drafts** workflow runs it from GitHub, only when someone starts it.
 - `npm test -- <prd> <plan> --page <file>` runs a plan against an HTML file. Notes in a plan appear in the report.
 - **Form steps**: `fill`, `select` and `check` in Playwright, Cypress and Selenium, the step editor, AI drafting and downloaded test files.
 - **Home insurance example**: a quote page with 11 requirements, and a CI check that five planted bugs are caught by the right requirement.

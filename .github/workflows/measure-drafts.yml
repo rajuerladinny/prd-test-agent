@@ -1,0 +1,38 @@
+name: Measure AI drafts
+# Makes real, paid AI calls, so it runs only when someone with write access presses "Run workflow".
+# It uses only the bundled insurance demo. The key is given to one step and is never saved.
+on: workflow_dispatch
+permissions:
+  contents: read
+concurrency:
+  group: measure-drafts
+jobs:
+  measure:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts
+      - run: echo "CHROMIUM_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
+      - name: Draft and run the insurance demo tests, spending at most $0.50
+        shell: bash
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          mkdir -p results
+          npm run --silent measure:draft -- --provider anthropic --max-cost 0.50 2>&1 | tee results/summary.txt
+      - name: Show the result on the run page
+        if: always()
+        run: if [ -f results/summary.txt ]; then sed 's/^/    /' results/summary.txt >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: measured-drafts
+          path: results/
+          if-no-files-found: ignore
