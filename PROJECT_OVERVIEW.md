@@ -28,7 +28,7 @@ backend/                     FastAPI service
   test_*.py                  Python test suites (unittest)
 review/                      React app
   main.tsx                   Overview, Design tests and Saved workspace pages
-  overview/                  First page: purpose, planted-bug explorer, flow and comparison
+  overview/                  First page: purpose, replay of recorded runs, flow and comparison
   components/                Design tests: requirements form, scenario review and editor, export
   workspace/                 Saved workspace: requirement review, scenario approval, evidence, writeback
 scripts/                     Node runners and CI fixtures

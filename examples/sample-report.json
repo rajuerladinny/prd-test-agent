@@ -3,6 +3,11 @@
   "runs": [
     {
       "title": "Nothing is broken",
+      "follow": "AC-3",
+      "shown": {
+        "outcome": "Your yearly price",
+        "price": "£186.00"
+      },
       "results": [
         {
           "id": "AC-1",
@@ -63,6 +68,11 @@
     },
     {
       "title": "The £500 excess discount was dropped",
+      "follow": "AC-5",
+      "shown": {
+        "outcome": "Your yearly price",
+        "price": "£186.00"
+      },
       "results": [
         {
           "id": "AC-1",
@@ -126,6 +136,11 @@
     },
     {
       "title": "Customers with 3 or more claims get a price",
+      "follow": "AC-7",
+      "shown": {
+        "outcome": "Your yearly price",
+        "price": "£223.20"
+      },
       "results": [
         {
           "id": "AC-1",
@@ -189,6 +204,11 @@
     },
     {
       "title": "Homes over £1,000,000 are priced online",
+      "follow": "AC-8",
+      "shown": {
+        "outcome": "Your yearly price",
+        "price": "£186.00"
+      },
       "results": [
         {
           "id": "AC-1",
@@ -252,6 +272,11 @@
     },
     {
       "title": "Any text is accepted as a postcode",
+      "follow": "AC-2",
+      "shown": {
+        "outcome": "Your yearly price",
+        "price": "£186.00"
+      },
       "results": [
         {
           "id": "AC-1",
@@ -315,6 +340,11 @@
     },
     {
       "title": "Refreshing the page loses the quote",
+      "follow": "AC-11",
+      "shown": {
+        "outcome": "Your yearly price",
+        "price": "£186.00"
+      },
       "results": [
         {
           "id": "AC-1",

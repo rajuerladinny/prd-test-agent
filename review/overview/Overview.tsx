@@ -1,13 +1,19 @@
-import {BugExplorer} from './BugExplorer';
+import type {ReactNode} from 'react';
+import {Replay} from './Replay';
 
 const SOURCE = 'https://github.com/rajuerladinny/prd-test-agent';
 
-const FLOW: {who: string; title: string; text: string}[] = [
-  {who: 'You', title: 'Add your PRD', text: 'Paste the acceptance criteria. Each bullet becomes one numbered requirement.'},
-  {who: 'Agent', title: 'Draft the test steps', text: 'It suggests what to open, fill in and check. Without an AI key, you add the steps yourself.'},
-  {who: 'You', title: 'Approve each test', text: 'Read the exact steps and approve them. Changing a step clears its approval.'},
-  {who: 'GitHub', title: 'Run on every pull request', text: 'Only approved tests run, in Playwright, Cypress or Selenium.'},
-  {who: 'You', title: 'Read the proof', text: 'Every requirement shows passed, failed or needs review, with a screenshot of any failure.'},
+const FLOW: {who: string; title: string; text: string; proof: ReactNode}[] = [
+  {who: 'You', title: 'Add your PRD', text: 'Each bullet becomes one numbered requirement.',
+    proof: <p className="proof-prd">Choosing a £500 excess lowers that price to £167.40.</p>},
+  {who: 'Agent', title: 'Draft the steps', text: 'It suggests what to do and check. Without an AI key, you add the steps.',
+    proof: <p>Choose <strong>£500</strong> in <code>excess</code></p>},
+  {who: 'You', title: 'Approve each test', text: 'Read the exact steps first. Any edit clears the approval.',
+    proof: <p className="proof-approved">Steps approved</p>},
+  {who: 'GitHub', title: 'Run on pull requests', text: 'Only approved tests run, in Playwright, Cypress or Selenium.',
+    proof: <p>PRD checks <strong className="proof-fail">failed</strong></p>},
+  {who: 'You', title: 'Read the proof', text: 'See what passed, failed or needs review, with a screenshot of any failure.',
+    proof: <p>Shown <strong className="proof-fail">£186.00</strong><br/>Expected <strong>£167.40</strong></p>},
 ];
 
 const COMPARISON: [string, string, string][] = [
@@ -20,7 +26,7 @@ const COMPARISON: [string, string, string][] = [
 
 export function Overview({onStart}: {onStart: () => void}) {
   return <div className="overview">
-    <header className="hero">
+    <div className="night"><header className="hero">
       <h1>Prove that every requirement was tested</h1>
       <p>PRD Test Agent turns your product requirements into browser tests that you approve. Then it shows
         which requirements work, which are broken and which nobody has checked.</p>
@@ -29,14 +35,14 @@ export function Overview({onStart}: {onStart: () => void}) {
         <a className="text-link" href="#how-it-works">See how it works</a>
       </div>
     </header>
-
-    <BugExplorer/>
+    <Replay/></div>
 
     <section className="plain" id="how-it-works" aria-labelledby="flow-title">
       <h2 id="flow-title">From PRD to proof in five steps</h2>
       <p className="lead">AI helps with the drafting. A person makes every decision that matters.</p>
       <ol className="flow">
         {FLOW.map(step => <li key={step.title} className={'flow-' + step.who.toLowerCase()}>
+          <div className="flow-proof">{step.proof}</div>
           <span className="flow-who">{step.who}</span>
           <h3>{step.title}</h3>
           <p>{step.text}</p>
