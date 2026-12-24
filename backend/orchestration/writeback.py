@@ -51,10 +51,40 @@ class WritebackRecord(BaseModel):
 
 def writeback_config() -> dict:
     """What the operator has set up, without revealing any secret."""
+    from .github_app_service import enabled as app_enabled
+
     return {
         "token_configured": bool(os.getenv("WRITEBACK_GITHUB_TOKEN")),
         "allowlist_configured": bool(os.getenv("WRITEBACK_REPOSITORIES", "").strip()),
+        "github_app_enabled": app_enabled(),
     }
+
+
+async def _credentials(owner: str, repository: str) -> tuple[str, str]:
+    """(token, allowlist) for this repository.
+
+    A repository connected through the GitHub App gets a fresh token narrowed to
+    that one repository with contents and pull-request write access. Otherwise the
+    operator's server token and allowlist are used, as before.
+    """
+    from .github_app import OPEN_PULL_REQUEST, GitHubAppError
+    from .github_app_service import repository_token
+
+    try:
+        app_token = await repository_token(owner, repository, OPEN_PULL_REQUEST)
+    except GitHubAppError as exc:
+        raise HTTPException(502, str(exc)) from None
+    except Exception as exc:
+        log.warning("GitHub App token failed: %s", type(exc).__name__)
+        raise HTTPException(502, "GitHub could not be reached. Try again.") from None
+    if app_token:
+        return app_token, repository
+    token = os.getenv("WRITEBACK_GITHUB_TOKEN", "")
+    allowlist = os.getenv("WRITEBACK_REPOSITORIES", "")
+    if not token or not allowlist.strip():
+        raise HTTPException(503, f"{repository} is not connected. Use Connect GitHub to give the app access "
+                                 "to this repository, then try again.")
+    return token, allowlist
 
 
 def _record(row: dict) -> WritebackRecord:
@@ -115,13 +145,10 @@ def approve(run_id: UUID, owner: str, payload: WritebackApproval) -> WritebackRe
 
 
 async def open_pull_request(run_id: UUID, owner: str, payload: WritebackOpen) -> WritebackRecord:
-    token = os.getenv("WRITEBACK_GITHUB_TOKEN", "")
-    allowlist = os.getenv("WRITEBACK_REPOSITORIES", "")
-    if not token or not allowlist.strip():
-        raise HTTPException(503, "GitHub writeback is not configured on this server")
     bundle = current_bundle(run_id, owner)
     if bundle.bundle_digest != payload.bundle_digest:
         raise HTTPException(409, "The bundle has changed since it was approved. Preview and approve it again.")
+    token, allowlist = await _credentials(owner, bundle.repository)
 
     # Reserve first: only one request may talk to GitHub for this bundle at a time.
     with storage.connection() as conn:

@@ -19,3 +19,9 @@ jobs:
           plan: examples/plan.json
           preview-url: http://127.0.0.1:4175
           artifact-name: pilot-feature-evidence
+      - uses: ./
+        with:
+          prd: examples/home-insurance.md
+          plan: examples/home-insurance-plan.json
+          preview-url: http://127.0.0.1:4175
+          artifact-name: pilot-insurance-evidence

@@ -30,6 +30,19 @@ class GitHubAnalysisTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result.missing_paths, ["missing.ts"])
         self.assertTrue(all(f"ref={sha}" in url for url in seen))
 
+    async def test_connected_private_repository_is_read_with_its_token(self):
+        request = RepositoryRequest(repository="acme/private", revision="c" * 40, paths=["src/App.tsx"])
+        seen = []
+
+        async def fake_get(client, url):
+            seen.append(client.headers.get("authorization"))
+            return httpx.Response(200, content=b"x", headers={"content-type": "text/plain"},
+                                  request=httpx.Request("GET", url))
+        with patch.object(httpx.AsyncClient, "get", autospec=True, side_effect=fake_get):
+            await inspect_public_repository(request, token="installation-token")
+            await inspect_public_repository(request)
+        self.assertEqual(seen, ["Bearer installation-token", None])
+
     async def test_rejects_duplicate_paths_before_network(self):
         request = RepositoryRequest(repository="example/project", revision="b" * 40,
                                     paths=["src/a.ts", "src/a.ts"])

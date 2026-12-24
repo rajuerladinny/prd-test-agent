@@ -81,7 +81,7 @@ class GenerationServiceTests(unittest.TestCase):
             files=[SourceFile(path="src/login.ts", revision="a" * 40,
                               content="function login() { password; }")], missing_paths=[])
         asyncio.run(generate_with_verified_repository(self.run_id, "owner-a", "playwright", request))
-        inspect.assert_awaited_once_with(request)
+        inspect.assert_awaited_once_with(request, None)  # public read: no GitHub App token
         evidence = generate.call_args.args[3]
         self.assertEqual(evidence.revision, "a" * 40)
         self.assertEqual(evidence.mappings[0].requirement_id, "REQ-001")
