@@ -3,11 +3,18 @@
 ## Unreleased
 
 ### Added
+- **Form steps**: `fill`, `select` and `check` in Playwright, Cypress and Selenium, the step editor, AI drafting and downloaded test files.
+- **Home insurance example**: a quote page with 11 requirements, and a CI check that five planted bugs are caught by the right requirement.
+- **Overview page**: what the agent is for, how it differs from asking an AI agent, the five-step flow, and recorded runs of each planted bug.
+- Security guidelines for test data, the GitHub Action and AI drafting.
 - **Connect GitHub (M17)**: teams install the PRD Test Agent GitHub App on the repositories they choose. Ownership is verified through GitHub authorization before an installation is bound; every call uses a short-lived token narrowed to one repository and the permissions it needs. Private connected repositories can now be read for code traceability. New `/api/orchestration/github` routes, migration 006 and a **Connect GitHub** panel in the saved workspace.
 - **Test files in the pull request**: one Playwright, Cypress or Selenium test per approved scenario, under `qa/prd-test-agent/<run>/tests/`, covered by the approval digest.
 - Paste a GitHub repository link (or `owner/name`) when starting a run.
 - A GitHub link in the live demo.
 - **Test files for your repository** (public demo too): paste a public GitHub repository link and download the approved scenarios as Playwright, Cypress or Selenium files placed in that repository's test folder. Read-only, nothing stored. New `POST /api/repository/preview`.
+
+### Changed
+- New interface: three clear steps for designing tests, with each test shown as plain sentences before editing. The saved workspace shares the new design.
 
 ## 0.4.0
 

@@ -9,20 +9,32 @@ Requires Node 24, npm, and Python 3.12. From this folder:
     npx playwright install chromium
     npm start
 
-Open http://127.0.0.1:4173 and choose **Load demo**. Review both scenarios, check each approval box and download the plan. Run it with:
+Open http://127.0.0.1:4173 and choose **Try it with a sample PRD**. Approve each test and download the plan. Run it with:
 
-    npm test -- examples/feature.md /path/to/plan.json
+    npm test -- examples/home-insurance.md /path/to/plan.json
 
 Running npm test alone uses the included reviewed demo plan. The runner starts the bundled order page unless TARGET_URL is set. Each scenario gets an isolated browser context. Results live under results/run-*/ with generated TypeScript specs, report.md, results.json, and screenshots when available. The CLI exits nonzero for any unresolved requirement, runner error or failed assertion.
 
 ## Try your own requirements
 Save a Markdown PRD with unique single-line bullets under a “## Acceptance criteria” heading. Upload this file and supply feature paths and data-testid values. Draft plan creates one editable scenario per bullet. Without model credentials the step lists start empty. For assisted drafting, set OPENAI_API_KEY and OPENAI_MODEL in the server environment before starting. Clicking Draft plan then sends the acceptance criteria and supplied UI context to OpenAI. Verify the proposed steps before approving.
 
-Use the visual editor to add, edit, reorder or remove test steps, then approve each scenario. Search the scenario list or filter it by review status. Editing steps clears the approval. The Advanced JSON view still accepts step arrays, for example:
+Each test is shown as plain sentences. Choose **Edit steps** to add, change, reorder or remove steps, then approve it. Search the scenario list or filter it by review status. Editing steps clears the approval. The Advanced JSON view still accepts step arrays, for example:
 ```json
-[["open","/orders/123"],["click","cancel"],["reload"],["text","status","Cancelled"]]
+[["open","/quote.html"],["fill","postcode","AB10 1AA"],["select","bedrooms","3"],["check","confirm"],["click","get-quote"],["text","price","£186.00"]]
 ```
-Supported actions are open, click, reload, exact visible text assertion, and hidden assertion. Locators use data-testid. Set TARGET_URL to a running feature preview you control. The preview must supply repeatable test data. The review server is local and intended for one reviewer.
+
+| Step | Values | What it does |
+|---|---|---|
+| `open` | path | Opens a page on the same site |
+| `click` | test ID | Clicks an element |
+| `fill` | test ID, value | Replaces the text in a field. Dates use `2027-01-31` |
+| `select` | test ID, option label | Chooses an option by the label people see |
+| `check` | test ID | Ticks a checkbox or radio |
+| `reload` | none | Refreshes the page |
+| `text` | test ID, text | Checks the exact visible text |
+| `hidden` | test ID | Checks that an element is not shown. Also passes if it does not exist |
+
+Every test starts with `open` and ends with `text` or `hidden`. Use made-up values only: they are saved as plain text. Locators use data-testid. Set TARGET_URL to a running feature preview you control. The preview must supply repeatable test data. The review server is local and intended for one reviewer.
 
 ## Verify the demo
 Run node --test scripts/core.test.mjs for the unit checks. For the browser regression exercise, remove the sessionStorage.setItem line in demo/index.html and run npm test. AC-1 should fail after refresh and AC-2 should pass. Restore the line and rerun. CHROMIUM_PATH can optionally point to an existing Chromium executable.

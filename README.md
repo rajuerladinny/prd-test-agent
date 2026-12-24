@@ -1,24 +1,40 @@
-# PRD Test Agent
+# PRD Test Agent: prove that every requirement was tested
 
-**▶ Live demo:** https://prd-test-agent-demo.onrender.com (public and read-only: a sample PRD, the review and approval flow, a recorded test report including a caught regression, and a guided tour. The free server may take about a minute to wake up.)
+![README hits](https://hitscounter.dev/api/hit?url=https%3A%2F%2Fgithub.com%2Frajuerladinny%2Fprd-test-agent&label=README%20Hits&icon=github&color=%230a58ca)
 
 [![PRD feature tests](https://github.com/rajuerladinny/prd-test-agent/actions/workflows/feature-tests.yml/badge.svg)](https://github.com/rajuerladinny/prd-test-agent/actions/workflows/feature-tests.yml)
 [![Orchestration checks](https://github.com/rajuerladinny/prd-test-agent/actions/workflows/orchestration.yml/badge.svg)](https://github.com/rajuerladinny/prd-test-agent/actions/workflows/orchestration.yml)
 [![Connected workspace](https://github.com/rajuerladinny/prd-test-agent/actions/workflows/workspace-checks.yml/badge.svg)](https://github.com/rajuerladinny/prd-test-agent/actions/workflows/workspace-checks.yml)
 ![React 19](https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-Python%203.12-009688?logo=fastapi&logoColor=white)
-![LangGraph](https://img.shields.io/badge/LangGraph-PostgreSQL%20checkpoints-1c3c3c)
-![Playwright · Cypress · Selenium](https://img.shields.io/badge/tests-Playwright%20%C2%B7%20Cypress%20%C2%B7%20Selenium-2ea44f)
+![Playwright, Cypress and Selenium](https://img.shields.io/badge/tests-Playwright%20%7C%20Cypress%20%7C%20Selenium-2ea44f)
+[![Live demo](https://img.shields.io/badge/%E2%96%B6%20live%20demo-try%20it%20now-2ea44f.svg)](https://prd-test-agent-demo.onrender.com)
 
-An AI-assisted QA agent that turns a product requirements document (PRD) into **human-approved browser tests**, runs them with **Playwright, Cypress or Selenium**, verifies the results through **GitHub Actions provenance**, and hands the evidence back to the team as a **draft pull request**. Every step that matters waits for a person: nothing runs, and nothing is written to a repository, without an explicit approval.
+PRD Test Agent turns a product requirements document (PRD) into browser tests that **a person approves**. It then shows which requirements work, which are broken and which nobody has checked.
 
-> **Status:** v0.4, a working single-team service. Requirement analysis, review, scenario approval, execution in three frameworks, verified evidence and approval-gated draft pull requests are built and covered by CI. Teams can connect their own repositories through the GitHub App. Per-user sign-in and running arbitrary customer previews in a sandbox are not built yet; see [Limitations](#limitations).
+![Overview: pick a planted bug and see which insurance requirement catches it](docs/images/overview.png)
+
+> **Status:** v0.4, a working service for one trusted team. Use made-up data in tests. Per-user sign-in is not built yet; see [Limitations](#limitations).
+
+**What it does:** Reads the acceptance criteria in your PRD, helps draft the test steps, waits for your approval, runs the tests in Playwright, Cypress or Selenium, and reports a result for every requirement.
+
+**Who it is for:** Teams that have to prove what was tested, for example in insurance, banking, or client work with a sign-off.
+
+**Technology:** React 19, TypeScript, Python, FastAPI, LangGraph, PostgreSQL (saved workspace only), Playwright, Cypress, Selenium and GitHub Actions. AI drafting is optional.
+
+**Get involved:** See [CONTRIBUTING.md](CONTRIBUTING.md) and the [security guidelines](SECURITY.md). Never add real customer data.
+
+**Suggested GitHub topics:** `test-automation`, `playwright`, `cypress`, `selenium`, `qa`, `requirements-traceability`, `github-actions`, `ai-agents`, `fastapi`, `react`.
+
+**▶ [Try the live demo](https://prd-test-agent-demo.onrender.com)** (sample data, nothing saved; the free server may take about a minute to wake up). Or run it yourself: `docker build -t prd-review . && docker run --rm -p 127.0.0.1:4173:4173 prd-review` and open http://127.0.0.1:4173.
 
 ## Contents
 
-- [The problem](#the-problem)
-- [What it does](#what-it-does)
+- [Why not just ask an AI agent?](#why-not-just-ask-an-ai-agent)
 - [How it works](#how-it-works)
+- [See it catch a bug](#see-it-catch-a-bug)
+- [Use it on your pull requests](#use-it-on-your-pull-requests)
+- [Features](#features)
 - [Quick start](#quick-start)
 - [Configuration](#configuration)
 - [Deploy](#deploy)
@@ -29,74 +45,124 @@ An AI-assisted QA agent that turns a product requirements document (PRD) into **
 - [Limitations](#limitations)
 - [Contributing](#contributing)
 
-## The problem
+## Why not just ask an AI agent?
 
-Teams write acceptance criteria in a PRD, then someone rewrites them by hand as test scripts, and the link between "what we promised" and "what we tested" is lost. AI can draft tests quickly, but unreviewed AI tests that pass prove little, and AI tools with write access to a repository are a risk.
+You can, and for a quick check you should. Use PRD Test Agent when someone will ask you to **prove** what was tested.
 
-PRD Test Agent keeps the speed and removes the guesswork:
+| The question | AI agent on its own | PRD Test Agent |
+|---|---|---|
+| Which requirements were tested? | You read the test code to work it out. | Every requirement is listed with its own result. |
+| Who agreed that the test is right? | It depends on who reviewed the code. | A person approves the exact steps before they can run. |
+| What if the test is wrong? | The agent may change a failing test until it passes. | Tests come only from the approved plan. The agent cannot approve its own changes. |
+| What if the PRD changes? | Old tests keep passing without a warning. | The run stops until someone reviews the new wording. |
+| What can you show a client or auditor? | Test code and a chat history. | A report that links each requirement to its evidence. |
 
-| Question | How the agent answers it |
-|---|---|
-| Which requirements does this PRD actually contain? | Extracts every acceptance criterion with a stable ID (`REQ-001`) and its PRD line, and flags vague wording ("fast", "intuitive") as questions instead of guessing. |
-| Did a person agree with each requirement? | Every requirement needs an approve, reject or needs-clarification decision, with a reason for anything not approved. |
-| What exactly will the test do? | A reviewer approves each scenario's steps and expected text, bound to an exact Git commit. Changing them afterwards needs a new approval. |
-| Did the test really run and pass? | Results are trusted only after the server downloads the GitHub Actions artifact itself and checks its digest, workflow and revision. |
-| Where is the proof? | A separate approval opens a **draft** pull request with a requirement-to-evidence report. It is never merged automatically. |
-
-## What it does
-
-### Quick draft (no database needed)
-
-- Upload a Markdown PRD; get one editable scenario per acceptance criterion.
-- Optional AI-assisted drafting of steps with your OpenAI key; without one, you write the steps.
-- Choose **Playwright, Cypress or Selenium**, approve each scenario, download the reviewed plan.
-- **Test files for your repository:** paste a public GitHub repository link. The agent reads its layout (default branch, test folders, `package.json`), suggests the matching framework, and builds one ready-to-run test file per approved scenario in the right folder, downloadable as a .zip. Read-only: nothing is written to GitHub and nothing is stored.
-- Run it locally or in CI with `npm test`, or in another repository through the included [GitHub Action](action.yml). Each run writes generated TypeScript specs, `results.json`, a Markdown report and screenshots.
-
-### Saved workspace (PostgreSQL)
-
-1. **Analyze**: a LangGraph workflow extracts requirements and ambiguity questions and checkpoints the run.
-2. **Review**: decide on every requirement; then approve and lock the run.
-3. **Plan**: positive, negative and edge-case scenario candidates per approved requirement.
-4. **Approve scenarios**: steps (click, reload, visible-text checks), expected text and commit, saved immutably.
-5. **Execute**: GitHub Actions runs the approved scenarios in a fresh browser with a separate read-only credential.
-6. **Verify**: enter the run and artifact IDs; the server downloads and checks the evidence before saving a receipt.
-7. **Publish**: preview the exact files (one test file per approved scenario, plus the review and evidence), approve them, and open a draft pull request in the repository.
-
-**Connect GitHub:** paste your repository link, install the PRD Test Agent GitHub App on the repositories you choose, and the approved tests are added there as a draft pull request. No personal tokens; each GitHub call uses a short-lived token for one repository. See [docs/M17_CONNECT_GITHUB.md](docs/M17_CONNECT_GITHUB.md).
+They work well together: let your coding agent build the feature, and use this to check it against the PRD.
 
 ## How it works
 
 ```mermaid
-flowchart TD
-    A[React 19 + TypeScript workspace] --> B[FastAPI API]
-    B --> C[LangGraph orchestrator<br/>PostgreSQL checkpoints]
-    C --> D[PRD analysis<br/>requirement IDs and questions]
-    D --> E{Human review of<br/>every requirement}
-    E -->|approved| F[Scenario planning<br/>positive, negative, edge]
-    F --> G{Human approval of<br/>steps, assertions, commit}
-    G --> H[GitHub Actions runner<br/>Playwright, Cypress or Selenium]
-    H --> I[Evidence artifact]
-    I --> J[Server-side verification<br/>digest, workflow, revision]
-    J --> K{Separate approval of<br/>the exact report files}
-    K -->|approved| L[Draft pull request<br/>never merged automatically]
+flowchart TB
+    A["You: add the PRD<br/>each bullet is one requirement"] --> B["Agent: draft the test steps<br/>optional AI help"]
+    B --> C{"You: do these steps<br/>prove the requirement?"}
+    C -- "Edit" --> B
+    C -- "Approve" --> D["GitHub: run approved tests<br/>on every pull request"]
+    D --> E["You: read the report<br/>passed, failed or needs review"]
 ```
 
-Not every step is an AI agent. Analysis, planning and coverage review are deterministic today, with optional AI drafting; execution, verification, reporting and GitHub writeback are deterministic services with narrow permissions. Agents never get shell access or repository write access. The full design and the milestone history are in [docs/MULTI_AGENT_ORCHESTRATION.md](docs/MULTI_AGENT_ORCHESTRATION.md).
+![Review: read each test as plain sentences, then approve it](docs/images/review.png)
 
-### Approval-gated writeback
+| Part | What it does |
+|---|---|
+| Overview page | Explains the flow and replays recorded runs with planted bugs. |
+| Design tests | Add requirements, read each test in plain sentences, approve it and export it. |
+| Runner and GitHub Action | Runs the approved plan and writes the report. Needs no server or database. |
+| Saved workspace (optional) | Stores reviews and approvals, verifies GitHub evidence and opens draft pull requests. Needs PostgreSQL. |
+
+### The saved workspace
+
+For teams that want history and stronger proof. Each approval is tied to an exact commit, and results count only after the server checks them with GitHub.
 
 ```mermaid
-flowchart LR
-    A[Saved review, approvals<br/>and verified receipts] --> B[Build bundle<br/>README.md + traceability.json]
-    B --> C[SHA-256 digest]
-    C --> D{Human approves<br/>this digest and base branch}
-    D --> E[Reserve the approval]
-    E --> F[New branch under<br/>qa/prd-test-agent/]
-    F --> G[Draft pull request]
+flowchart TB
+    A["Review every requirement"] --> B["Plan positive, negative<br/>and edge-case tests"]
+    B --> C{"Approve steps, expected text<br/>and exact commit"}
+    C --> D["GitHub Actions runs them<br/>in a fresh browser"]
+    D --> E["Server checks the evidence<br/>digest, workflow, revision"]
+    E --> F{"Approve the exact<br/>files to publish"}
+    F --> G["Draft pull request<br/>never merged automatically"]
 ```
 
-Any change to the run after approval produces a new digest, so an approval can never be reused for different content. See [docs/M13_GITHUB_WRITEBACK.md](docs/M13_GITHUB_WRITEBACK.md).
+Not every step uses AI. Drafting can; running, checking and reporting are ordinary code. The full design is in [docs/MULTI_AGENT_ORCHESTRATION.md](docs/MULTI_AGENT_ORCHESTRATION.md).
+
+### Key safeguards
+
+- Nothing runs until a person approves its steps. Editing a step clears the approval.
+- If the PRD and the approved plan no longer match, the run stops.
+- An unapproved requirement is reported as "Needs review", never as passed.
+- PRD text is treated as data, so it cannot turn into code.
+- The app only opens draft pull requests. It cannot merge them.
+
+## See it catch a bug
+
+[`demo/quote.html`](demo/quote.html) is a made-up home insurance quote page with [11 requirements](examples/home-insurance.md). CI plants five bugs in it, one at a time, and checks that the right requirement fails each time:
+
+| Planted bug | Caught by |
+|---|---|
+| Any text is accepted as a postcode | AC-2 |
+| The £500 excess discount was dropped | AC-5 |
+| Customers with 3 or more claims get a price | AC-7 |
+| Homes over £1,000,000 are priced online | AC-8 |
+| Refreshing the page loses the quote | AC-11 |
+
+```bash
+npm test -- examples/home-insurance.md examples/home-insurance-plan.json   # all 11 pass
+node --test scripts/quote-demo.test.mjs                                    # all 5 bugs are caught
+```
+
+We chose these bugs to show how the report works. They are not a measure of how many bugs it finds in other products.
+
+## Use it on your pull requests
+
+Commit your PRD and the approved plan to your repository, then add this workflow:
+
+```yaml
+name: PRD checks
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  prd:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      # Start your app here, or point preview-url at a preview of this revision.
+      - uses: rajuerladinny/prd-test-agent@COMMIT_SHA   # use a full commit SHA that you have reviewed
+        with:
+          prd: qa/feature.md
+          plan: qa/plan.json
+          preview-url: http://127.0.0.1:3000
+```
+
+The job fails if a requirement fails or still needs review. The report and screenshots are attached to the run. More detail is in the [guide](docs/GUIDE.md#pilot-on-a-team-pull-request).
+
+## Features
+
+### Design tests (no database needed)
+
+- Upload a Markdown PRD and get one test per acceptance criterion.
+- Steps: open a page, click, fill in a field, choose an option, tick a box or radio, refresh, check text, and check that something is hidden.
+- Read each test as plain sentences, or edit it visually or as JSON.
+- Optional AI drafting with your own OpenAI key. Without one, you add the steps.
+- Download the approved plan, or ready-made Playwright, Cypress or Selenium files placed where your repository keeps its tests.
+
+### Saved workspace (PostgreSQL)
+
+- Requirement IDs, with vague words such as "fast" flagged as questions.
+- Positive, negative and edge-case suggestions for each approved requirement.
+- Approvals saved permanently and tied to a commit.
+- Evidence checked with GitHub before it counts.
+- **Connect GitHub:** install the GitHub App on the repositories you choose, and approved tests arrive as a draft pull request. See [docs/M17_CONNECT_GITHUB.md](docs/M17_CONNECT_GITHUB.md).
 
 ## Quick start
 
@@ -111,10 +177,10 @@ npx playwright install chromium
 npm start
 ```
 
-Open http://127.0.0.1:4173 and choose **Load demo**. Review both scenarios, tick each approval and download the plan. Then run it:
+Open http://127.0.0.1:4173 and choose **Try it with a sample PRD**. Approve all 11 tests and download the plan. Then run it:
 
 ```bash
-npm test -- examples/feature.md /path/to/plan.json
+npm test -- examples/home-insurance.md /path/to/plan.json
 ```
 
 `npm test` on its own runs the included reviewed demo plan against the bundled order page. Results land in `results/run-*/`.
@@ -194,13 +260,14 @@ Interactive docs are served at `/docs`. The main groups:
 - **Browser protections**: same-origin checks on every change, a strict Content Security Policy, `nosniff`, no framing, no referrer, `no-store` caching for private responses, and HSTS behind HTTPS.
 - **Secrets stay on the server**: logs and `/ready` report problems without values; GitHub tokens never reach the browser.
 
-Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
+The full guidelines, including how to run the Action safely and what data to keep out, are in [SECURITY.md](SECURITY.md).
 
 ## Development and CI
 
 ```bash
 python -m unittest backend.test_app backend.test_hardening backend.test_writeback   # fast backend checks
 node --test scripts/core.test.mjs                                                   # runner unit checks
+node --test scripts/quote-demo.test.mjs                                             # planted insurance bugs
 npm run build:ui                                                                    # strict TypeScript + Vite build
 ```
 
@@ -208,7 +275,7 @@ The full backend suite runs against a real PostgreSQL service in CI. Every pull 
 
 | Workflow | What it proves |
 |---|---|
-| PRD feature tests | The demo plan passes in Playwright, Cypress and Selenium, and a deliberately broken feature fails |
+| PRD feature tests | Both sample plans pass in Playwright, Cypress and Selenium, and planted bugs are caught |
 | Orchestration checks | The whole backend suite, including PostgreSQL integration, hardening and writeback |
 | Connected workspace | The real browser UI saves an approval, runs its test and verifies the artifact end to end |
 | Review service | The Docker image builds and its tests pass inside it |
@@ -227,6 +294,10 @@ Dependabot proposes dependency updates monthly. The code layout is described in 
 - [x] Approved, revision-bound execution in three frameworks with verified artifacts
 - [x] Connected private workspace from PRD to saved verified results
 - [x] Approval-gated draft pull request writeback; production hardening
+- [x] Form steps and a home insurance example with planted bugs
+- [x] Overview page that explains the purpose, and tests shown as plain sentences
+- [ ] Draft a plan from the page itself, with a choice of AI provider and a spending limit
+- [ ] Find elements by label or role, not only `data-testid`
 - [ ] Trigger approved GitHub Actions runs from the workspace instead of by hand
 - [x] Connect GitHub: GitHub App installation with verified ownership and per-repository tokens; approved tests added to the repository as a draft pull request
 - [ ] Per-user sign-in (OIDC)
@@ -237,13 +308,17 @@ Dependabot proposes dependency updates monthly. The code layout is described in 
 ## Limitations
 
 - One trusted team per deployment. The browser sign-in is HTTP Basic, not per-user accounts.
-- Approved execution supports click, reload and visible-text checks on self-contained HTML previews at a commit. Authenticated or remote previews need another runner integration.
+- Tests find elements by `data-testid`. An app without these attributes needs them added.
+- "Check hidden" also passes when an element does not exist, so pair it with a text check.
+- The saved workspace supports click, reload and visible-text checks on self-contained HTML previews at a commit. Authenticated or remote previews need another runner integration.
 - Execution is dispatched in GitHub by a person; the workspace does not trigger it yet.
 - Draft pull requests in private repositories need a paid GitHub plan; on the free plan the branch is created and you can open the pull request yourself.
 - Saved PRDs live in PostgreSQL checkpoints. Configure encryption, retention and access controls before using sensitive customer documents.
 - Verified coverage across a whole plan stays at zero by design until every scenario has verified evidence.
 
 ## Contributing
+
+Contributions are welcome. If this project is useful to you, consider giving it a ⭐.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). Every change goes through a pull request with passing CI; nothing is merged automatically. Release notes are in [CHANGELOG.md](CHANGELOG.md).
 
