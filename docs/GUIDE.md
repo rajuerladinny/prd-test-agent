@@ -36,6 +36,44 @@ Each test is shown as plain sentences. Choose **Edit steps** to add, change, reo
 
 Every test starts with `open` and ends with `text` or `hidden`. Use made-up values only: they are saved as plain text. Locators use data-testid. Set TARGET_URL to a running feature preview you control. The preview must supply repeatable test data. The review server is local and intended for one reviewer.
 
+## Draft a plan from a page
+
+`npm run draft` turns a PRD and the page it describes into an unapproved `plan.json`. It runs on your computer and needs no server or database.
+
+    export ANTHROPIC_API_KEY=...
+    npm run draft -- qa/feature.md https://preview.example.com/quote
+    npm run draft -- qa/feature.md saved-page.html --out qa/plan.json
+
+| Option | What it does |
+|---|---|
+| `--dry-run` | Prints exactly what would be sent to the AI. Needs no key and costs nothing. |
+| `--max-cost` | The most this run may spend, in dollars. Default `0.50`. |
+| `--provider` | `anthropic` or `openai`. Needed only when both keys are set. |
+| `--model` | The model to use. Required for OpenAI. |
+| `--price` | `input,output` in dollars per million tokens. Needed for a model without a stored price, which includes every OpenAI model. Copy it from the provider's price page. |
+| `--out`, `--force` | Where to write the plan, and whether to replace an existing one with its approvals. |
+
+**What it reads.** It opens the page in Chromium and lists the elements with a `data-testid`, their labels and options, what is hidden at the start, and the visible text. It does not click, type or submit. Page scripts and typed-in values are never sent to the AI. Leaving scripts out also stops the AI from copying expected answers out of the code it is meant to check.
+
+**What it checks.** Each draft may use only the step types above, test IDs and options that exist on the page, and expected text that the PRD or the page states. If a test says something is hidden, and it was hidden from the start, the test must first show it. A draft that breaks a rule gets one correction, then is left empty.
+
+**Notes.** A test that cannot be drafted has no steps and a `note` with the reason. A test that proves only part of a requirement says so in its note, and the note is repeated in the report. Read it before you approve: the report still says "Passed" for a partial test.
+
+**The spending limit.** Before each AI call, the command works out the most that call could cost and stops if that would pass the limit. A call that fails without reporting its use counts at its highest cost. The limit depends on the stored prices in `scripts/prices.json`, so check them against the provider's price page. A price you have negotiated, or a surcharge such as regional processing, needs `--price`.
+
+**Approve and run.** Read each test in the plan and change `"approved"` to `true` for the ones you agree with. The command prints the line to run next. For an HTML file, use `--page`:
+
+    npm test -- qa/feature.md qa/plan.json --page saved-page.html
+
+**Limits**
+- One page per run. Later screens of a multi-step form are not read.
+- A page behind a sign-in needs a saved HTML file. Files that the page loads by a relative path are not included.
+- Fields without a `data-testid` cannot be used.
+- Messages that appear only after an action are not visible at the start. Unless the PRD gives their exact wording, tests for them are left empty or partial.
+- Behind a company proxy, set `NODE_USE_ENV_PROXY=1` with your usual `HTTPS_PROXY`.
+
+**Measure it on the demo.** `npm run measure:draft` drafts the insurance demo, runs the drafts unedited, and reports how many pass, how many are empty and which planted bugs they catch. It is the only command that runs unapproved tests, and it works only on the bundled PRD and page. It makes real AI calls, up to `--max-cost`.
+
 ## Verify the demo
 Run node --test scripts/core.test.mjs for the unit checks. For the browser regression exercise, remove the sessionStorage.setItem line in demo/index.html and run npm test. AC-1 should fail after refresh and AC-2 should pass. Restore the line and rerun. CHROMIUM_PATH can optionally point to an existing Chromium executable.
 

@@ -3,6 +3,9 @@
 ## Unreleased
 
 ### Added
+- **Draft from the page**: `npm run draft` reads a PRD and a page (URL or HTML file), and writes `plan.json` with every test unapproved. It works with Anthropic or OpenAI keys, has a spending limit per run, and leaves a test empty with the reason when the page cannot prove it. No server or database.
+- `npm run measure:draft` reports how many drafted demo tests pass without editing and which planted bugs they catch.
+- `npm test -- <prd> <plan> --page <file>` runs a plan against an HTML file. Notes in a plan appear in the report.
 - **Form steps**: `fill`, `select` and `check` in Playwright, Cypress and Selenium, the step editor, AI drafting and downloaded test files.
 - **Home insurance example**: a quote page with 11 requirements, and a CI check that five planted bugs are caught by the right requirement.
 - **Overview page**: what the agent is for, how it differs from asking an AI agent, the five-step flow, and recorded runs of each planted bug.
@@ -18,6 +21,7 @@
 - The Overview page replays recorded runs step by step on a copy of the quote page, with pause and replay. It respects the reduced-motion setting.
 - New interface: three clear steps for designing tests, with each test shown as plain sentences before editing. The saved workspace shares the new design. The colours are graphite, so green and red only mean passed and failed.
 - Cypress 15.21.2 and Vite 7.3.8, which clear every known dependency security warning.
+- Without `TARGET_URL`, the runner answers unknown paths with 404. It used to show the order demo, so a plan could be tested on the wrong page.
 
 ## 0.4.0
 
