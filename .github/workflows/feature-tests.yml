@@ -60,7 +60,7 @@ jobs:
       - name: Verify drafting from a page (made-up AI replies, no key)
         if: matrix.framework == 'playwright'
         run: node --test scripts/draft-page.test.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: feature-test-evidence-${{ matrix.framework }}
