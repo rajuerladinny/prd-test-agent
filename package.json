@@ -2,6 +2,7 @@
   "name": "prd-test-agent",
   "version": "0.4.0",
   "private": true,
+  "license": "Apache-2.0",
   "type": "module",
   "engines": {
     "node": ">=24"
@@ -9,20 +10,24 @@
   "scripts": {
     "start": "python -m uvicorn backend.app:app --host 127.0.0.1 --port 4173",
     "test": "node scripts/run.mjs",
-    "build:ui": "tsc -p review/tsconfig.json && vite build review --outDir ../dist/review --emptyOutDir",
+    "draft": "node scripts/draft.mjs",
+    "measure:draft": "node scripts/measure-draft.mjs",
+    "build:ui": "tsc -p review/tsconfig.json && vite build review --outDir ../dist/review --emptyOutDir --assetsInlineLimit 0",
     "prestart": "npm run build:ui"
   },
   "dependencies": {
+    "cypress": "15.21.2",
     "playwright": "1.65.1",
-    "cypress": "15.10.0",
-    "typescript": "5.9.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "selenium-webdriver": "4.39.0",
-    "react": "19.2.4",
-    "react-dom": "19.2.4"
+    "typescript": "5.9.3"
   },
   "devDependencies": {
-    "@types/react": "19.2.7",
-    "@types/react-dom": "19.2.3",
-    "vite": "7.3.1"
+    "@fontsource-variable/geist": "5.3.1",
+    "@fontsource-variable/geist-mono": "5.3.1",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "vite": "7.3.8"
   }
 }

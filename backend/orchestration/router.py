@@ -346,9 +346,11 @@ def code_traceability(payload: CodeTraceabilityRequest, owner: str = Depends(req
 
 @router.post("/repository/inspect", response_model=RepositorySnapshot)
 async def inspect_repository(payload: RepositoryRequest, owner: str = Depends(require_owner)):
-    """Read-only inspection of explicitly selected public repository paths."""
+    """Read-only inspection of selected paths (private repos only if connected through the GitHub App)."""
+    from .generation_service import read_token
+
     try:
-        return await inspect_public_repository(payload)
+        return await inspect_public_repository(payload, await read_token(owner, payload.repository))
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
 
