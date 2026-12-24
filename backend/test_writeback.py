@@ -46,7 +46,13 @@ class BundleTests(unittest.TestCase):
     def test_bundle_holds_review_approvals_and_evidence_under_one_folder(self):
         bundle = build_bundle(run(), review(), approval(), report())
         self.assertEqual([f.path for f in bundle.files],
-                         [f"{ROOT}/{RUN_ID}/README.md", f"{ROOT}/{RUN_ID}/traceability.json"])
+                         [f"{ROOT}/{RUN_ID}/README.md", f"{ROOT}/{RUN_ID}/traceability.json",
+                          f"{ROOT}/{RUN_ID}/tests/req-001-positive.spec.ts"])
+        spec = bundle.files[2].content
+        self.assertIn('await page.goto("demo/index.html");', spec)
+        self.assertIn('await page.getByTestId("cancel").click();', spec)
+        self.assertIn('await expect(page.getByTestId("status")).toHaveText("Cancelled");', spec)
+        self.assertIn("tests/req-001-positive.spec.ts", bundle.files[0].content)
         readme, data = bundle.files[0].content, json.loads(bundle.files[1].content)
         self.assertIn("| REQ-001 | Order can be cancelled | 4 | approved |", readme)
         self.assertIn("never merged automatically", readme)
@@ -226,10 +232,45 @@ class ServiceGateTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(caught.exception.status_code, 502)
             finish.assert_called_once_with(self.run_id, self.bundle.bundle_digest, "failed", error="GitHub refused")
 
+    async def test_connected_repository_uses_a_scoped_app_token_not_the_server_token(self):
+        env = {"WRITEBACK_GITHUB_TOKEN": "server-token", "WRITEBACK_REPOSITORIES": "other/repo"}
+        opened = writeback.OpenedPullRequest(number=7, url="https://github.com/acme/shop/pull/7",
+                                             head_branch=self.bundle.head_branch, base_branch="main", draft=True)
+        with patch.dict(os.environ, env), patch.object(writeback.storage, "connection") as connect, \
+                patch("backend.orchestration.github_app_service.repository_token",
+                      new_callable=AsyncMock, return_value="app-token") as minted, \
+                patch.object(writeback, "open_draft_pull_request", new_callable=AsyncMock,
+                             return_value=opened) as opener, \
+                patch.object(writeback, "_finish"), \
+                patch.object(writeback, "list_records", return_value=[writeback.WritebackRecord(
+                    bundle_digest=self.bundle.bundle_digest, repository="acme/shop", base_branch="main",
+                    head_branch=self.bundle.head_branch, status="opened", approved_at="now")]):
+            connect.return_value.__enter__.return_value.execute.return_value.fetchone.return_value = {
+                "status": "approved", "base_branch": "main", "busy": False}
+            record = await writeback.open_pull_request(self.run_id, "trusted-team",
+                                                       writeback.WritebackOpen(bundle_digest=self.bundle.bundle_digest))
+        self.assertEqual(record.status, "opened")
+        minted.assert_awaited_once()
+        self.assertEqual(minted.await_args.args[1], "acme/shop")
+        self.assertEqual(minted.await_args.args[2]["pull_requests"], "write")
+        _, base, token, allowlist = opener.await_args.args
+        self.assertEqual((token, allowlist), ("app-token", "acme/shop"))
+
+    async def test_unconnected_repository_explains_how_to_connect(self):
+        with patch.dict(os.environ, {"WRITEBACK_GITHUB_TOKEN": "", "WRITEBACK_REPOSITORIES": ""}), \
+                patch("backend.orchestration.github_app_service.repository_token",
+                      new_callable=AsyncMock, return_value=None):
+            with self.assertRaises(HTTPException) as caught:
+                await writeback.open_pull_request(self.run_id, "trusted-team",
+                                                  writeback.WritebackOpen(bundle_digest=self.bundle.bundle_digest))
+        self.assertEqual(caught.exception.status_code, 503)
+        self.assertIn("Connect GitHub", caught.exception.detail)
+
     def test_config_reports_setup_without_secrets(self):
         with patch.dict(os.environ, {"WRITEBACK_GITHUB_TOKEN": "secret", "WRITEBACK_REPOSITORIES": "acme/shop"}):
             config = writeback.writeback_config()
-        self.assertEqual(config, {"token_configured": True, "allowlist_configured": True})
+        self.assertEqual(config, {"token_configured": True, "allowlist_configured": True,
+                                  "github_app_enabled": False})
         self.assertNotIn("secret", json.dumps(config))
 
 

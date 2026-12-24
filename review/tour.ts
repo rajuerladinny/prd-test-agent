@@ -11,20 +11,12 @@ function target(step: TourStep): HTMLElement | null {
   return null;
 }
 
-export function tourSeen(name: string): boolean {
-  try { return localStorage.getItem('tourSeen:' + name) === '1'; } catch { return true; }
-}
-
-function markSeen(name: string) {
-  try { localStorage.setItem('tourSeen:' + name, '1'); } catch { /* storage unavailable */ }
-}
-
 export function endTour() {
   state.nodes.forEach(node => node.remove());
   state.nodes = [];
 }
 
-export function startTour(name: string, steps: TourStep[]) {
+export function startTour(steps: TourStep[]) {
   endTour();
   state.steps = steps.filter(step => !step.selectors || target(step));
   state.index = 0;
@@ -43,7 +35,6 @@ export function startTour(name: string, steps: TourStep[]) {
   });
   document.body.append(shade, spot, tip);
   state.nodes = [shade, spot, tip];
-  markSeen(name);
   show();
 }
 

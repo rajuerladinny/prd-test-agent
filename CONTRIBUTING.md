@@ -37,3 +37,7 @@ With a disposable PostgreSQL database, also run the full suite listed in `.githu
 ## Pull requests
 
 Describe what changed, why, and how you tested it, and link the milestone document if there is one. Keep pull requests focused; split large milestones into increments that each pass CI.
+
+## Licence
+
+This project uses the [Apache License 2.0](LICENSE). Contributions are accepted under the same licence.

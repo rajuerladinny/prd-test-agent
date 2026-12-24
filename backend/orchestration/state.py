@@ -2,7 +2,7 @@
 from enum import Enum
 from typing import Literal
 from uuid import UUID
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class RunStatus(str, Enum):
@@ -17,7 +17,17 @@ class RunStatus(str, Enum):
 class StartRun(BaseModel):
     prd: str = Field(min_length=1, max_length=50000)
     framework: Literal["playwright", "cypress", "selenium"] = "playwright"
-    repository: str | None = Field(default=None, max_length=250)
+    repository: str | None = Field(default=None, max_length=300)
+
+    @field_validator("repository")
+    @classmethod
+    def github_repository(cls, value: str | None) -> str | None:
+        """Accept a pasted GitHub link or owner/name; store owner/name."""
+        if value is None or not value.strip():
+            return None
+        from .github_app import parse_repository
+
+        return parse_repository(value)
 
 
 class Approval(BaseModel):
