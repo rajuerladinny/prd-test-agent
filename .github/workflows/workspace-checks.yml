@@ -1,5 +1,6 @@
 name: Connected private workspace
 on:
+  workflow_dispatch:
   pull_request:
     paths: ['review/**', 'backend/workspace.py', 'backend/test_workspace.py', 'backend/private_demo_auth.py', 'backend/orchestration/router.py', 'backend/setup_workspace.py', 'backend/orchestration/migrations/**', 'scripts/workspace*', '.github/workflows/workspace-*.yml']
   push:

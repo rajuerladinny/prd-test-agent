@@ -85,5 +85,27 @@ class HardeningTests(unittest.TestCase):
         self.assertFalse(any("xxxx" in p or "short" in p.split()[-1] for p in problems))
 
 
+
+class WorkspaceAutoSetup(unittest.TestCase):
+    def test_runs_only_when_the_workspace_is_configured_and_never_crashes(self):
+        from unittest.mock import patch
+        from backend import app as app_module
+        with patch("backend.setup_workspace.setup") as setup:
+            with patch.dict(os.environ, {"ENABLE_ORCHESTRATION": "false", "ORCHESTRATION_DATABASE_URL": "x"}):
+                app_module.setup_workspace_on_start()
+            setup.assert_not_called()
+            with patch.dict(os.environ, {"ENABLE_ORCHESTRATION": "true", "ORCHESTRATION_DATABASE_URL": "x",
+                                         "WORKSPACE_AUTO_SETUP": "false"}):
+                app_module.setup_workspace_on_start()
+            setup.assert_not_called()
+            with patch.dict(os.environ, {"ENABLE_ORCHESTRATION": "true", "ORCHESTRATION_DATABASE_URL": "x",
+                                         "WORKSPACE_AUTO_SETUP": "true"}):
+                app_module.setup_workspace_on_start()
+                setup.assert_called_once()
+                setup.side_effect = RuntimeError("postgres://user:secret@host/db unreachable")
+                with self.assertLogs("prd_test_agent", level="WARNING") as logs:
+                    app_module.setup_workspace_on_start()
+                self.assertNotIn("secret", "".join(logs.output))
+
 if __name__ == "__main__":
     unittest.main()
