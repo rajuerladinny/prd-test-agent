@@ -7,6 +7,7 @@
 - **Home insurance example**: a quote page with 11 requirements, and a CI check that five planted bugs are caught by the right requirement.
 - **Overview page**: what the agent is for, how it differs from asking an AI agent, the five-step flow, and recorded runs of each planted bug.
 - Security guidelines for test data, the GitHub Action and AI drafting.
+- Apache 2.0 licence.
 - **Connect GitHub (M17)**: teams install the PRD Test Agent GitHub App on the repositories they choose. Ownership is verified through GitHub authorization before an installation is bound; every call uses a short-lived token narrowed to one repository and the permissions it needs. Private connected repositories can now be read for code traceability. New `/api/orchestration/github` routes, migration 006 and a **Connect GitHub** panel in the saved workspace.
 - **Test files in the pull request**: one Playwright, Cypress or Selenium test per approved scenario, under `qa/prd-test-agent/<run>/tests/`, covered by the approval digest.
 - Paste a GitHub repository link (or `owner/name`) when starting a run.
@@ -15,6 +16,7 @@
 
 ### Changed
 - New interface: three clear steps for designing tests, with each test shown as plain sentences before editing. The saved workspace shares the new design.
+- Cypress 15.21.2 and Vite 7.3.8, which clear every known dependency security warning.
 
 ## 0.4.0
 

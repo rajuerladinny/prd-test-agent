@@ -2,6 +2,7 @@
 
 ![README hits](https://hitscounter.dev/api/hit?url=https%3A%2F%2Fgithub.com%2Frajuerladinny%2Fprd-test-agent&label=README%20Hits&icon=github&color=%230a58ca)
 
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 [![PRD feature tests](https://github.com/rajuerladinny/prd-test-agent/actions/workflows/feature-tests.yml/badge.svg)](https://github.com/rajuerladinny/prd-test-agent/actions/workflows/feature-tests.yml)
 [![Orchestration checks](https://github.com/rajuerladinny/prd-test-agent/actions/workflows/orchestration.yml/badge.svg)](https://github.com/rajuerladinny/prd-test-agent/actions/workflows/orchestration.yml)
 [![Connected workspace](https://github.com/rajuerladinny/prd-test-agent/actions/workflows/workspace-checks.yml/badge.svg)](https://github.com/rajuerladinny/prd-test-agent/actions/workflows/workspace-checks.yml)
@@ -22,7 +23,7 @@ PRD Test Agent turns a product requirements document (PRD) into browser tests th
 
 **Technology:** React 19, TypeScript, Python, FastAPI, LangGraph, PostgreSQL (saved workspace only), Playwright, Cypress, Selenium and GitHub Actions. AI drafting is optional.
 
-**Get involved:** See [CONTRIBUTING.md](CONTRIBUTING.md) and the [security guidelines](SECURITY.md). Never add real customer data.
+**Get involved:** See [CONTRIBUTING.md](CONTRIBUTING.md) and the [security guidelines](SECURITY.md). Never add real customer data. The project uses the Apache License 2.0; see [LICENSE](LICENSE).
 
 **Suggested GitHub topics:** `test-automation`, `playwright`, `cypress`, `selenium`, `qa`, `requirements-traceability`, `github-actions`, `ai-agents`, `fastapi`, `react`.
 
