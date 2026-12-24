@@ -13,7 +13,7 @@
 
 PRD Test Agent turns a product requirements document (PRD) into browser tests that **a person approves**. It then shows which requirements work, which are broken and which nobody has checked.
 
-![Overview: pick a planted bug and see which insurance requirement catches it](docs/images/overview.png)
+![Overview: plant a bug in an insurance quote page and watch the test catch it](docs/images/overview.png)
 
 > **Status:** v0.4, a working service for one trusted team. Use made-up data in tests. Per-user sign-in is not built yet; see [Limitations](#limitations).
 

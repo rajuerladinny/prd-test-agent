@@ -15,7 +15,8 @@
 - **Test files for your repository** (public demo too): paste a public GitHub repository link and download the approved scenarios as Playwright, Cypress or Selenium files placed in that repository's test folder. Read-only, nothing stored. New `POST /api/repository/preview`.
 
 ### Changed
-- New interface: three clear steps for designing tests, with each test shown as plain sentences before editing. The saved workspace shares the new design.
+- The Overview page replays recorded runs step by step on a copy of the quote page, with pause and replay. It respects the reduced-motion setting.
+- New interface: three clear steps for designing tests, with each test shown as plain sentences before editing. The saved workspace shares the new design. The colours are graphite, so green and red only mean passed and failed.
 - Cypress 15.21.2 and Vite 7.3.8, which clear every known dependency security warning.
 
 ## 0.4.0

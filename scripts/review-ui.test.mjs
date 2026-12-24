@@ -88,11 +88,16 @@ test('public demo shows recorded bugs, then a sample review, export and tour', {
   t.after(()=>browser.close());
   const page=await browser.newPage();
   await page.goto('http://127.0.0.1:4173');
+  // The replay plays by itself and can be paused. With reduced motion it goes straight to the result.
+  await page.getByRole('button',{name:'Pause',exact:true}).click();
+  await page.getByRole('button',{name:'Play',exact:true}).click();
+  await page.getByText('Release stopped',{exact:true}).waitFor();
+  await page.emulateMedia({reducedMotion:'reduce'});
   const report=page.getByLabel('Recorded test report');
   await report.getByText('10 of 11 requirements passed.').waitFor();
-  await page.getByLabel('Nothing is broken').check();
+  await page.getByText('Nothing is broken',{exact:true}).click();
   await report.getByText('11 of 11 requirements passed.').waitFor();
-  await page.getByLabel('Refreshing the page loses the quote').check();
+  await page.getByText('Refreshing the page loses the quote',{exact:true}).click();
   await report.getByText('The price was gone after a refresh.').waitFor();
   await report.getByText('See the evidence').click();
   await page.waitForFunction(()=>{const img=document.querySelector('.finding img');return img?.complete&&img.naturalWidth>0;});

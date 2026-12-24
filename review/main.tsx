@@ -1,5 +1,5 @@
-import '@fontsource-variable/bricolage-grotesque/index.css';
-import '@fontsource-variable/public-sans/index.css';
+import '@fontsource-variable/geist/index.css';
+import '@fontsource-variable/geist-mono/index.css';
 import {useEffect, useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {Workspace} from './workspace/Workspace';
@@ -46,7 +46,7 @@ function App() {
     ...(publicDemo ? [] : [['saved', 'Saved workspace'] as [Tab, string]])];
 
   return <>
-    <header className="site-header">
+    <header className={'site-header' + (tab === 'overview' ? ' on-night' : '')}>
       <button className="brand" onClick={() => open('overview')}>
         <img src="/favicon.svg" alt="" width={28} height={28}/>PRD Test Agent
       </button>
