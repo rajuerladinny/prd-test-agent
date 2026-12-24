@@ -1,5 +1,5 @@
 import {useId,useState} from 'react';
-import {actionNames,readSteps,writeSteps} from '../steps';
+import {actionNames,readSteps,valueLabels,writeSteps} from '../steps';
 import type {EditableStep,StepAction,StepFormat} from '../steps';
 
 interface Props {
@@ -50,8 +50,8 @@ export function StepBuilder({source,onChange,format='draft',label='Test steps'}:
             <input aria-label={'Target for step '+(index+1)} value={row.target} placeholder={row.action==='open'?'/orders':'cancel-button'}
               onChange={event=>change(index,{target:event.target.value})}/>
           </label>}
-          {row.action==='text'&&<label className="step-input">Expected text
-            <input aria-label={'Expected text for step '+(index+1)} value={row.expected}
+          {valueLabels[row.action]&&<label className="step-input">{valueLabels[row.action]}
+            <input aria-label={valueLabels[row.action]+' for step '+(index+1)} value={row.expected}
               onChange={event=>change(index,{expected:event.target.value})}/>
           </label>}
         </li>)}
