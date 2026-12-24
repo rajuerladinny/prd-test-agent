@@ -30,7 +30,7 @@ jobs:
         run: python -m pip install -r backend/requirements.txt
       - if: matrix.framework == 'playwright'
         run: npm run build:ui && node --test scripts/review-ui.test.mjs
-      - run: node --test scripts/core.test.mjs scripts/steps.test.mjs scripts/dashboard.test.mjs scripts/specs.test.mjs
+      - run: node --test scripts/core.test.mjs scripts/steps.test.mjs scripts/dashboard.test.mjs scripts/specs.test.mjs scripts/draft.test.mjs
       - name: Verify the cancellation regression is detected
         shell: bash
         run: |
@@ -57,6 +57,9 @@ jobs:
       - name: Verify that planted insurance bugs are caught
         if: matrix.framework == 'playwright'
         run: node --test scripts/quote-demo.test.mjs
+      - name: Verify drafting from a page (made-up AI replies, no key)
+        if: matrix.framework == 'playwright'
+        run: node --test scripts/draft-page.test.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

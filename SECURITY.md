@@ -43,10 +43,11 @@ This repository is public. Generated tests, plans, reports and screenshots are a
 
 ## Using AI drafting safely
 
-- AI drafting is off unless you set `OPENAI_API_KEY` and `OPENAI_MODEL`. When it is on, choosing **Draft plan** sends the acceptance criteria and page details to OpenAI. Check that your organization allows this first.
+- `npm run draft` sends the PRD and a description of the page (labels, options, test IDs, visible text and the page's path and query) to the AI provider whose key you set. Use `--dry-run` to see it first. Use a preview with made-up data, because visible text is included. Check how long the provider keeps data for the model you choose.
+- In the review page, AI drafting is off unless you set `OPENAI_API_KEY` and `OPENAI_MODEL`. When it is on, choosing **Draft plan** sends the acceptance criteria and page details to OpenAI. Check that your organization allows this first.
 - Drafts always arrive unapproved. Read every step, and check that the final assertion really proves the requirement.
 - A PRD can contain text that tries to instruct the AI. The result is limited to the listed step types and same-site paths, and still needs your approval.
-- Set a spending limit with your AI provider.
+- Set a spending limit with your AI provider too. `--max-cost` limits one run of `npm run draft`, not your account.
 
 ## Operator responsibilities
 

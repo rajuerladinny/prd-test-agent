@@ -34,6 +34,7 @@ PRD Test Agent turns a product requirements document (PRD) into browser tests th
 - [Why not just ask an AI agent?](#why-not-just-ask-an-ai-agent)
 - [How it works](#how-it-works)
 - [See it catch a bug](#see-it-catch-a-bug)
+- [Draft a plan from your page](#draft-a-plan-from-your-page)
 - [Use it on your pull requests](#use-it-on-your-pull-requests)
 - [Features](#features)
 - [Quick start](#quick-start)
@@ -77,6 +78,7 @@ flowchart TB
 |---|---|
 | Overview page | Explains the flow and replays recorded runs with planted bugs. |
 | Design tests | Add requirements, read each test in plain sentences, approve it and export it. |
+| Draft command | Reads your PRD and page, and drafts an unapproved plan with your own AI key. Needs no server or database. |
 | Runner and GitHub Action | Runs the approved plan and writes the report. Needs no server or database. |
 | Saved workspace (optional) | Stores reviews and approvals, verifies GitHub evidence and opens draft pull requests. Needs PostgreSQL. |
 
@@ -122,6 +124,16 @@ node --test scripts/quote-demo.test.mjs                                    # all
 ```
 
 We chose these bugs to show how the report works. They are not a measure of how many bugs it finds in other products.
+
+## Draft a plan from your page
+
+```bash
+npm install && npx playwright install chromium
+export ANTHROPIC_API_KEY=...     # or OPENAI_API_KEY
+npm run draft -- qa/feature.md https://preview.example.com/quote --max-cost 0.50
+```
+
+It reads the page's fields, buttons and test IDs, and writes `plan.json` with every test marked `"approved": false`. Nothing runs until you approve it. When the page cannot prove a requirement, its steps stay empty and a note says why. Add `--dry-run` to see exactly what would be sent to the AI, without a key. Details and limits are in the [guide](docs/GUIDE.md#draft-a-plan-from-a-page).
 
 ## Use it on your pull requests
 
@@ -214,7 +226,8 @@ Settings are environment variables. At startup the server logs a warning for any
 | Variable | Needed for | What it does |
 |---|---|---|
 | `REVIEW_ORIGIN` | All browser changes | The exact origin of the page, e.g. `https://your-app.onrender.com`. Requests from other origins are refused. |
-| `OPENAI_API_KEY`, `OPENAI_MODEL` | AI-assisted drafting | Optional. Without them, steps start empty for you to write. |
+| `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` | `npm run draft` | The key for the AI provider you choose. Read from the environment only; never saved or logged. |
+| `OPENAI_API_KEY`, `OPENAI_MODEL` | AI-assisted drafting in the review page | Optional. Without them, steps start empty for you to write. |
 | `PRIVATE_DEMO_AUTH`, `DEMO_USERNAME`, `DEMO_PASSWORD` | Private deployment | HTTP Basic sign-in in front of everything except `/health`. Use a long random password. |
 | `ENABLE_ORCHESTRATION` | Saved workspace | Turns on the LangGraph workflow and its API. Off by default. |
 | `ORCHESTRATION_DATABASE_URL` | Saved workspace | PostgreSQL connection string. Run `python -m backend.setup_workspace` once. |
@@ -268,6 +281,7 @@ The full guidelines, including how to run the Action safely and what data to kee
 ```bash
 python -m unittest backend.test_app backend.test_hardening backend.test_writeback   # fast backend checks
 node --test scripts/core.test.mjs                                                   # runner unit checks
+node --test scripts/draft.test.mjs scripts/draft-page.test.mjs                      # draft command, with made-up AI replies
 node --test scripts/quote-demo.test.mjs                                             # planted insurance bugs
 npm run build:ui                                                                    # strict TypeScript + Vite build
 ```
@@ -297,7 +311,7 @@ Dependabot proposes dependency updates monthly. The code layout is described in 
 - [x] Approval-gated draft pull request writeback; production hardening
 - [x] Form steps and a home insurance example with planted bugs
 - [x] Overview page that explains the purpose, and tests shown as plain sentences
-- [ ] Draft a plan from the page itself, with a choice of AI provider and a spending limit
+- [x] Draft a plan from the page itself, with a choice of AI provider and a spending limit
 - [ ] Find elements by label or role, not only `data-testid`
 - [ ] Trigger approved GitHub Actions runs from the workspace instead of by hand
 - [x] Connect GitHub: GitHub App installation with verified ownership and per-repository tokens; approved tests added to the repository as a draft pull request

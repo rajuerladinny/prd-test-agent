@@ -12,7 +12,7 @@ A map of the codebase. For what the product does and how to run it, start with t
 | Test execution | Node.js 24 with Playwright, Cypress and Selenium WebDriver |
 | CI and execution environment | GitHub Actions (also shipped as a composite action in `action.yml`) |
 | Deployment | One Docker image; Render blueprint in `render.yaml` |
-| Optional AI | OpenAI-compatible API for drafting steps |
+| Optional AI | Anthropic or OpenAI for `npm run draft`; OpenAI for the review page |
 
 ## Directory layout
 
