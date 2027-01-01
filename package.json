@@ -21,7 +21,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "selenium-webdriver": "4.39.0",
-    "typescript": "5.9.3"
+    "typescript": "7.1.2"
   },
   "devDependencies": {
     "@fontsource-variable/geist": "5.3.1",
